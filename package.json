@@ -1,0 +1,19 @@
+{
+  "name": "staypluggedin",
+  "version": "1.0.0",
+  "private": true,
+  "workspaces": [
+    "stayplugged",
+    "database",
+    "workflows"
+  ],
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "author": "",
+  "license": "ISC",
+  "description": "",
+  "devDependencies": {
+    "prisma": "^7.9.0"
+  }
+}
