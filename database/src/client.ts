@@ -1,5 +1,12 @@
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+
 import { PrismaClient } from "@prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
+import { config } from "dotenv";
+
+const envPath = resolve(dirname(fileURLToPath(import.meta.url)), "../.env");
+config({ path: envPath });
 
 const globalForPrisma = globalThis as {
   prisma?: PrismaClient;
