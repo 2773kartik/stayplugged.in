@@ -15,5 +15,8 @@
   "description": "",
   "devDependencies": {
     "prisma": "^7.9.0"
+  },
+  "dependencies": {
+    "@prisma/client": "^7.9.0"
   }
 }
