@@ -14,17 +14,15 @@ jobs:
     runs-on: ubuntu-latest
     name: Build and Deploy Job
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           submodules: true
           lfs: false
-          
+
       - name: Setup Node & Generate Prisma Client
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v5
         with:
-          node-version: 22 # Matches Oryx version from logs
-          cache: 'npm'
-          cache-dependency-path: 'database/package-lock.json' # Adjust file name if using yarn/pnpm
+          node-version: 22
 
       - name: Prebuild Database Layer
         run: |
@@ -46,4 +44,6 @@ jobs:
           app_location: "./stayplugged"
           api_location: ""
           output_location: ""
+          skip_api_build: true
+          app_build_command: "npm run build"
           ###### End of Repository/Build Configurations ######
