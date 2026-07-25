@@ -30,4 +30,6 @@ jobs:
           app_location: "./stayplugged"
           api_location: ""
           output_location: ""
+
+          app_build_command: "cd ../database && npm install && npx prisma generate && cd ../stayplugged && npm run build"
           ###### End of Repository/Build Configurations ######
