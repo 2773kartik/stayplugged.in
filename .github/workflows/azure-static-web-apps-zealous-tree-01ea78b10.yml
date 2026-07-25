@@ -6,7 +6,7 @@ on:
       - main
     paths:
       - "stayplugged/**"
-      - ".github/workflows/azure-static-web-apps.yml"
+      - ".github/workflows/azure-static-web-apps-zealous-tree-01ea78b10.yml"
 
 jobs:
   build_and_deploy_job:
