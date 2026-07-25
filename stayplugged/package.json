@@ -9,9 +9,19 @@
     "lint": "eslint"
   },
   "dependencies": {
+    "@prisma/client": "^7.9.0",
+    "@radix-ui/react-slot": "^1.0.6",
+    "@stayplugged/database": "file:../database",
+    "bcryptjs": "^3.0.3",
+    "class-variance-authority": "^0.7.0",
+    "clsx": "^2.0.0",
+    "lucide-react": "latest",
     "next": "16.2.10",
+    "next-auth": "beta",
     "react": "19.2.4",
-    "react-dom": "19.2.4"
+    "react-dom": "19.2.4",
+    "tailwind-merge": "^1.14.0",
+    "tailwindcss-animate": "^1.0.7"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4",
