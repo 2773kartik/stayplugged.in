@@ -2,7 +2,7 @@ import NextAuth from "next-auth";
 import Credentials from "next-auth/providers/credentials";
 import bcrypt from "bcryptjs";
 
-import { prisma } from "@stayplugged/database";
+import { prisma, type Role } from "@stayplugged/database";
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
   trustHost: true,
@@ -70,6 +70,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     async jwt({ token, user }) {
       if (user) {
         token.id = user.id;
+        token.role = user.role;
       }
 
       return token;
@@ -78,19 +79,10 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     async session({ session, token }) {
       if (session.user) {
         session.user.id = token.id as string;
+        if (token.role) session.user.role = token.role as Role;
       }
 
       return session;
-    },
-
-    authorized({ auth, request }) {
-      const pathname = request.nextUrl.pathname;
-
-      if (pathname.startsWith("/admin")) {
-        return !!auth;
-      }
-
-      return true;
     },
   },
 });

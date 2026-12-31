@@ -4,13 +4,10 @@
 
 - npm workspace with the app and shared database package
 - Prisma schema and two migrations
-- Auth.js credentials login, JWT session, login page
+- Auth.js credentials login, JWT session with role, login page, sign out
+- Placeholder `/admin` page for signed-in users, checked on the server ([details](authentication.md))
 - Placeholder home page
 - Azure deployment workflow
-
-## In progress
-
-- Admin access: role in session, route protection, `/admin` page ([details](authentication.md#known-gaps))
 
 ## Planned
 
@@ -25,13 +22,12 @@
 - Email campaigns and analytics
 - AI-generated images (`GeneratedImage` table exists)
 
-## Next five tasks
+## Next tasks
 
-1. Finish admin access: put `role` in the JWT/session, enforce it on the server, add `/admin`, show login errors.
-2. Commit the root lockfile, pin `next-auth` and `lucide-react`, and remove `stayplugged/package-lock.json`.
-3. Add pull-request checks for lint, build and a first set of auth tests.
-4. Document and agree a production migration step.
-5. Build article writing, submit-for-review and admin publishing, then the public article page.
+1. Commit the root lockfile, pin `next-auth` and `lucide-react`, and remove `stayplugged/package-lock.json`.
+2. Add pull-request checks for lint, build and a first set of auth tests.
+3. Document and agree a production migration step.
+4. Build article writing, submit-for-review and admin publishing, then the public article page.
 
 ## Decisions needed
 
