@@ -1,19 +1,23 @@
 export default function Home() {
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            StayPlugged.In
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Coming Soon{" "}
-          </p>
-        </div>
-        <footer className="flex w-full items-center justify-center border-t border-zinc-100 pt-16 dark:border-zinc-800">
-          <p>Made with ❤️ by Kartik Tiwari</p>
-        </footer>
-      </main>
+    <div className="py-12 sm:py-20">
+      <section>
+        <p className="mb-6 inline-flex items-center gap-2 rounded-full border border-foreground/15 px-3 py-1 text-sm text-foreground/70">
+          <span aria-hidden="true" className="h-2 w-2 rounded-full bg-orange-500" />
+          Coming soon
+        </p>
+        <h1 className="text-4xl font-semibold leading-tight tracking-tight text-balance sm:text-6xl">
+          Stay plugged in to what matters.
+        </h1>
+        <p className="mt-6 max-w-xl text-lg leading-8 text-foreground/70">
+          A newsletter for curious readers. Clear, well-researched stories that
+          are worth your time.
+        </p>
+      </section>
+
+      <footer className="mt-16 text-sm text-foreground/60">
+        Made with ❤️ by Kartik Tiwari
+      </footer>
     </div>
   );
 }
