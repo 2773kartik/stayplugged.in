@@ -8,6 +8,7 @@ on:
       - "stayplugged/**"
       - "database/**"
       - "package.json"
+      - "package-lock.json"
       - ".github/workflows/azure-static-web-apps-zealous-tree-01ea78b10.yml"
 
 jobs:
