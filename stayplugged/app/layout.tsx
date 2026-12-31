@@ -14,8 +14,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "StayPlugged.in",
-  description: "Work in progress",
+  title: "StayPlugged.in | Stay plugged in to what matters in India",
+  description: "A newsletter for curious Indian readers. Clear, well-researched stories on technology, business and science.",
 };
 
 export default function RootLayout({
@@ -24,7 +24,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
+    <html lang="en" className={`${geistSans.variable} ${geistMono.variable}`}>
       <body>
         <div className="flex h-full min-h-screen w-full flex-col justify-between">
           <Header />

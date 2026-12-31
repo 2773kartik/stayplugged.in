@@ -5,6 +5,7 @@ Auth.js v5 beta, configured in `stayplugged/auth.ts`. There is no public registr
 ## Implemented
 
 1. `/login` posts to the `login` server action, which calls `signIn("credentials")` and redirects to `/admin`.
+   Failures return a message to the form: one for rejected credentials, another for server faults.
 2. `authorize` checks both fields are strings, lowercases the email, loads the user and compares the bcrypt hash.
 3. A JWT session lasting 30 days is stored in Auth.js's HTTP-only cookie. Reading it needs no database query.
 4. The user ID is copied into the token and session. `/api/auth/[...nextauth]` exposes the Auth.js handlers.
@@ -16,7 +17,6 @@ Auth.js v5 beta, configured in `stayplugged/auth.ts`. There is no public registr
 | `role` is returned by `authorize` but never copied to the token or session | `session.user.role` is typed as `string` in `auth.d.ts` but is `undefined` at runtime |
 | No `proxy.ts` exists | The `authorized` callback never runs, so `/admin` has **no protection** |
 | No `/admin` page | Successful login redirects to a 404 |
-| Login action throws on bad credentials | The user gets an error page, not a form message |
 | No login rate limiting | Password guessing is not slowed |
 | No script creates a production user | Accounts must be inserted manually (`npm run dev:local` creates a local one) |
 | `SignOut` is not rendered | Signed-in users have no sign-out control |

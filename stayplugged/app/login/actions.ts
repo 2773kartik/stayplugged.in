@@ -3,20 +3,31 @@
 import { signIn } from "@/auth";
 import { AuthError } from "next-auth";
 
-export async function login(formData: FormData): Promise<void> {
+export type LoginState = { error?: string; email?: string };
+
+export async function login(
+  _previous: LoginState,
+  formData: FormData,
+): Promise<LoginState> {
+  const email = formData.get("email");
+
   try {
     await signIn("credentials", {
-      email: formData.get("email"),
+      email,
       password: formData.get("password"),
       redirectTo: "/admin",
     });
+    return {};
   } catch (error) {
-    if (error instanceof AuthError) {
-      if (error.type === "CredentialsSignin") {
-        throw new Error("Invalid email or password");
-      }
-    }
+    // A successful login throws a redirect, which must be rethrown.
+    if (!(error instanceof AuthError)) throw error;
 
-    throw error;
+    return {
+      error:
+        error.type === "CredentialsSignin"
+          ? "Invalid email or password."
+          : "Sign in is unavailable right now. Please try again later.",
+      email: typeof email === "string" ? email : undefined,
+    };
   }
 }
