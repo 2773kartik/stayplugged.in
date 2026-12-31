@@ -18,7 +18,6 @@ Auth.js v5 beta, configured in `stayplugged/auth.ts`. There is no public registr
 | No `proxy.ts` exists | The `authorized` callback never runs, so `/admin` has **no protection** |
 | No `/admin` page | Successful login redirects to a 404 |
 | No login rate limiting | Password guessing is not slowed |
-| No script creates a production user | Accounts must be inserted manually (`npm run dev:local` creates a local one) |
 | `SignOut` is not rendered | Signed-in users have no sign-out control |
 
 Fix the first three before shipping any admin feature.
@@ -29,6 +28,12 @@ Fix the first three before shipping any admin feature.
   admin page, server action and route handler.
 - Role changes only reach a JWT at next login unless the token is refreshed. Account for this when revoking access.
 - Return the same error for an unknown email and a wrong password.
+
+## Creating an admin
+
+`npm run create-admin` prompts for an email, name and hidden password, then creates an ADMIN or, after confirmation,
+resets an existing user. It uses `DATABASE_URL` from the environment or `database/.env` and shows the target first.
+Agents must not run it against a shared database; the user runs it. `npm run dev:local` creates its own local admin.
 
 ## Roles
 

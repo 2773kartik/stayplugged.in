@@ -30,7 +30,7 @@
 1. Finish admin access: put `role` in the JWT/session, enforce it on the server, add `/admin`, show login errors.
 2. Commit the root lockfile, pin `next-auth` and `lucide-react`, and remove `stayplugged/package-lock.json`.
 3. Add pull-request checks for lint, build and a first set of auth tests.
-4. Add a safe way to create the first admin user, and a documented production migration step.
+4. Document and agree a production migration step.
 5. Build article writing, submit-for-review and admin publishing, then the public article page.
 
 ## Decisions needed
