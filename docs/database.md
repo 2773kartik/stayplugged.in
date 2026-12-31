@@ -1,0 +1,52 @@
+# Database
+
+PostgreSQL through Prisma 7. Schema: `database/prisma/schema.prisma`. IDs are `cuid()` strings.
+
+## Models
+
+| Model | Purpose | Notes |
+| --- | --- | --- |
+| `User` | Admin/editor accounts | Unique `email`; `role`; `passwordHash` |
+| `Subscriber` | Newsletter recipients | `status`, `source`, `verifiedAt`, `unsubscribedAt` |
+| `Section` | Content category | Unique `slug`; `sortOrder` |
+| `Tag` / `ArticleTag` | Tags, many-to-many | Join rows cascade on delete |
+| `Image` | Uploaded image metadata | Used as `Article.coverImage` |
+| `Article` | Content | Requires author and section; indexed on `status`, `publishedAt`, `sectionId` |
+| `ArticleRevision` | `contentMd` history with editor | Cascades with article |
+| `NewsletterIssue` / `NewsletterArticle` | Issue and its ordered articles | `displayOrder`; join cascades |
+| `Source` | Discovery source | Optional `rssUrl`; `active` |
+| `DiscoveredArticle` | Candidate item | Unique `hash` for deduplication; optional link to resulting `Article` |
+| `GeneratedImage` | AI image and prompt | Belongs to an article; not linked to `Image` |
+
+Enums: `Role` (ADMIN, EDITOR), `SubscriberStatus` (SUBSCRIBED, UNSUBSCRIBED, BOUNCED), `SubscriberSource`
+(WEBSITE, REFERRAL, SOCIALS, OTHER), `ArticleStatus` (DRAFT, REVIEW, PUBLISHED), `NewsletterStatus` (DRAFT,
+SCHEDULED, SENT), `DiscoveryStatus` (NEW, REVIEWED, REJECTED, PUBLISHED).
+
+Status fields have no defaults; callers must set them.
+
+## Client and configuration
+
+- `database/src/client.ts` exports one `prisma` instance using `PrismaPg`, cached on `globalThis` outside production.
+- `DATABASE_URL` comes from the environment. Locally the client also loads `database/.env`; dotenv does not
+  override variables that are already set.
+- `prisma generate` does not connect to the database or need `DATABASE_URL`.
+
+## Migrations
+
+Existing: `20260721175022_init`, `20260722204855_password_hash`. The second adds a required column with no default,
+so it fails if `User` already contains rows.
+
+```bash
+cd database
+npx prisma migrate dev --name <change>   # development database only
+npx prisma migrate deploy                # apply committed migrations
+```
+
+CI does **not** run migrations. Applying them to production is currently a manual step.
+
+## Conventions
+
+- Select only the fields needed; never return `passwordHash` from a query that feeds the UI.
+- Load relations with `include`/`select` rather than querying in loops.
+- Use transactions when one action writes several records, such as an article and its revision.
+- Store emails in lowercase. Login lowercases its input, but PostgreSQL uniqueness is case-sensitive.
