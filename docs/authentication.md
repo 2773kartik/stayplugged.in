@@ -8,24 +8,29 @@ Auth.js v5 beta, configured in `stayplugged/auth.ts`. There is no public registr
    Failures return a message to the form: one for rejected credentials, another for server faults.
 2. `authorize` checks both fields are strings, lowercases the email, loads the user and compares the bcrypt hash.
 3. A JWT session lasting 30 days is stored in Auth.js's HTTP-only cookie. Reading it needs no database query.
-4. The user ID is copied into the token and session. `/api/auth/[...nextauth]` exposes the Auth.js handlers.
+4. The user ID and role are copied into the token and session. `/api/auth/[...nextauth]` exposes the Auth.js handlers.
+5. `stayplugged/lib/session.ts` is how pages read the session: `getCurrentUser()` returns the user or null, and
+   `requireUser()` redirects to `/login`. A session without a role (issued before roles were stored) counts as signed out.
+6. `/admin` is a placeholder page open to editors and admins. Signed-in users who visit `/login` are sent to `/admin`.
+7. The header shows an Admin link and a sign-out button to signed-in users.
+
+There is deliberately no `proxy.ts`. Every page must check the session itself anyway, and every route already renders
+dynamically, so a proxy would only repeat the check. Reconsider it if there are many admin routes or static pages to
+protect; exclude `/.swa/*` if you add one.
+
+Session types live in `stayplugged/next-auth.d.ts`. Do not name that file `auth.d.ts`: TypeScript ignores it next to `auth.ts`.
 
 ## Known gaps
 
 | Gap | Effect |
 | --- | --- |
-| `role` is returned by `authorize` but never copied to the token or session | `session.user.role` is typed as `string` in `auth.d.ts` but is `undefined` at runtime |
-| No `proxy.ts` exists | The `authorized` callback never runs, so `/admin` has **no protection** |
-| No `/admin` page | Successful login redirects to a 404 |
+| No admin-only check exists yet | Nothing needs one so far; publishing will |
 | No login rate limiting | Password guessing is not slowed |
-| `SignOut` is not rendered | Signed-in users have no sign-out control |
-
-Fix the first three before shipping any admin feature.
 
 ## Rules for new work
 
-- A proxy check is a convenience redirect, not the security boundary. Also call `auth()` and check the role in every
-  admin page, server action and route handler.
+- Call `requireUser()` in every admin page, not only in a layout: layouts do not re-run on client-side navigation.
+- In server actions and route handlers, use `getCurrentUser()` and check the role before doing any work.
 - Role changes only reach a JWT at next login unless the token is refreshed. Account for this when revoking access.
 - Return the same error for an unknown email and a wrong password.
 

@@ -1,17 +1,21 @@
 import { signOut } from "@/auth"
 import { Button } from "./ui/button"
 
-export function SignOut(props: React.ComponentPropsWithRef<typeof Button>) {
+export function SignOut() {
   return (
     <form
       action={async () => {
         "use server"
-        await signOut()
+        await signOut({ redirectTo: "/" })
       }}
-      className="w-full"
     >
-      <Button variant="ghost" className="w-full p-0" {...props}>
-        Sign Out
+      <Button
+        type="submit"
+        variant="ghost"
+        size="sm"
+        className="hover:bg-foreground/5 focus-visible:ring-orange-500"
+      >
+        Sign out
       </Button>
     </form>
   )

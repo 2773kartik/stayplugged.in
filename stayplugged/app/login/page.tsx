@@ -1,16 +1,28 @@
+import type { Metadata } from "next";
+import { redirect } from "next/navigation";
+
+import { getCurrentUser } from "@/lib/session";
 import { LoginForm } from "./login-form";
 
-export default function LoginPage() {
-  return (
-    <main className="flex min-h-screen items-center justify-center bg-gray-50">
-      <div className="w-full max-w-md rounded-xl border bg-white p-8 text-gray-900 shadow-sm">
-        <h1 className="mb-2 text-2xl font-bold">Sign in</h1>
-        <p className="mb-6 text-sm text-gray-500">
-          Sign in to access the StayPlugged admin dashboard.
-        </p>
+export const metadata: Metadata = {
+  title: "Sign in | StayPlugged.in",
+  robots: { index: false },
+};
 
-        <LoginForm />
-      </div>
-    </main>
+export default async function LoginPage() {
+  if (await getCurrentUser()) redirect("/admin");
+
+  return (
+    <div className="mx-auto w-full max-w-sm py-12 sm:py-20">
+      <span aria-hidden="true" className="block h-1 w-10 rounded-full bg-orange-500" />
+      <h1 className="mt-6 text-3xl font-semibold tracking-tight">
+        Welcome back
+      </h1>
+      <p className="mt-2 text-foreground/70">
+        Sign in to write and manage stories.
+      </p>
+
+      <LoginForm />
+    </div>
   );
 }

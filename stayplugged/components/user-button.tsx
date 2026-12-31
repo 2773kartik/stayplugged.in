@@ -1,13 +1,20 @@
-import { auth } from "@/auth"
+import Link from "next/link"
+
+import { getCurrentUser } from "@/lib/session"
+import { SignOut } from "./auth-components"
 
 export default async function UserButton() {
-  const session = await auth()
-  if (!session?.user) return null
+  const user = await getCurrentUser()
+  if (!user) return null
   return (
-    <div className="flex items-center gap-2">
-      <span className="hidden text-sm sm:inline-flex">
-        {session.user.email}
-      </span>
+    <div className="flex items-center gap-1">
+      <Link
+        href="/admin"
+        className="rounded-md px-3 py-2 text-sm font-medium hover:bg-foreground/5"
+      >
+        Admin
+      </Link>
+      <SignOut />
     </div>
   )
 }
