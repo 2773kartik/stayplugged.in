@@ -24,3 +24,52 @@ body {
   color: var(--foreground);
   font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
 }
+
+/* Tailwind resets element styles, so rendered Markdown needs its own. */
+@layer components {
+  .article-body {
+    @apply leading-7 break-words;
+  }
+  .article-body > * + * {
+    @apply mt-5;
+  }
+  .article-body :is(h1, h2) {
+    @apply mt-10 text-2xl font-semibold tracking-tight;
+  }
+  .article-body :is(h3, h4, h5, h6) {
+    @apply mt-8 text-lg font-semibold;
+  }
+  .article-body > :first-child {
+    @apply mt-0;
+  }
+  .article-body a {
+    @apply underline decoration-orange-500 underline-offset-4;
+  }
+  .article-body ul {
+    @apply list-disc pl-6;
+  }
+  .article-body ol {
+    @apply list-decimal pl-6;
+  }
+  .article-body li + li {
+    @apply mt-2;
+  }
+  .article-body blockquote {
+    @apply border-l-2 border-orange-500 pl-4 text-foreground/70;
+  }
+  .article-body code {
+    @apply rounded bg-foreground/10 px-1 py-0.5 font-mono text-sm;
+  }
+  .article-body pre {
+    @apply overflow-x-auto rounded-lg bg-foreground/5 p-4;
+  }
+  .article-body pre code {
+    @apply bg-transparent p-0;
+  }
+  .article-body img {
+    @apply h-auto max-w-full rounded-lg;
+  }
+  .article-body hr {
+    @apply my-10 border-foreground/15;
+  }
+}

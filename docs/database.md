@@ -34,7 +34,8 @@ Status fields have no defaults; callers must set them.
 ## Local database
 
 `npm run dev:local` (`scripts/dev-local.mjs`) needs no Docker. It uses `prisma dev`, applies committed migrations,
-upserts the admin `admin@local.test` / `localadmin`, and runs the app. It sets `DATABASE_URL` itself, so `database/.env`
+upserts `admin@local.test` / `localadmin` and `editor@local.test` / `localeditor`, adds three starting sections if there
+are none, and runs the app. It sets `DATABASE_URL` itself, so `database/.env`
 is never used, and it refuses a non-local address. Data is kept between runs.
 
 To reset it, stop the command, then from `database/` run `npx prisma dev rm stayplugged`.

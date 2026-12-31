@@ -5,13 +5,14 @@
 - npm workspace with the app and shared database package
 - Prisma schema and two migrations
 - Auth.js credentials login, JWT session with role, login page, sign out
-- Placeholder `/admin` page for signed-in users, checked on the server ([details](authentication.md))
+- Article drafts in `/admin`: list, create, edit in Markdown with preview, text history and restore
+- Sections: admins add and rename them at `/admin/sections`
 - Placeholder home page
 - Azure deployment workflow; lint and build checks on pull requests
 
 ## Planned
 
-- Article, section, tag and image management with revisions; editors submit for review, admins publish
+- Submit for review and publishing; tag and image management
 - Public article, section and tag pages
 - Newsletter signup, verification, unsubscribe and sending
 - Automated tests
@@ -24,11 +25,10 @@
 
 ## Next tasks
 
-1. Build article writing: list, create and edit Markdown drafts, preview, revisions, starting sections.
-2. Build submit-for-review and admin-only publishing, with tests for the role rules.
-3. Build the public article page and latest stories on the home page.
-4. Rate-limit login.
-5. Document and agree a production migration step.
+1. Build submit-for-review and admin-only publishing, with tests for the role rules.
+2. Build the public article page and latest stories on the home page.
+3. Rate-limit login.
+4. Document and agree a production migration step.
 
 ## Decisions needed
 
