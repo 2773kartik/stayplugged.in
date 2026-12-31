@@ -2,18 +2,21 @@
   "name": "stayplugged",
   "version": "0.1.0",
   "private": true,
+  "engines": {
+    "node": "22.x"
+  },
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "build:swa": "npm run generate --prefix ../database && next build && node scripts/prepare-standalone.mjs"
   },
   "dependencies": {
-    "@prisma/adapter-pg": "^7.9.0",
     "@prisma/client": "^7.9.0",
     "@radix-ui/react-slot": "^1.0.6",
+    "@stayplugged/database": "file:../database",
     "bcryptjs": "^3.0.3",
-    "dotenv": "^17.4.2",
     "class-variance-authority": "^0.7.0",
     "clsx": "^2.0.0",
     "lucide-react": "latest",
