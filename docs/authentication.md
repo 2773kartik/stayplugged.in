@@ -48,9 +48,10 @@ Decided, not yet implemented:
 | --- | --- | --- |
 | Submit an article for review (`DRAFT` to `REVIEW`) | Yes | Yes |
 | Publish (`REVIEW` to `PUBLISHED`) | **No** | Yes |
+| Edit someone else's draft | **No** | Yes |
+| Change a published article (each change saves a revision) | **No** | Yes |
 
-Enforce this on the server where the status changes, not only by hiding buttons. Other permissions, such as editing
-someone else's draft or changing a published article, are undecided; see [roadmap.md](roadmap.md#decisions-needed).
+Enforce this on the server where the status changes, not only by hiding buttons.
 
 ## Environment
 

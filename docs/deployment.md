@@ -1,7 +1,10 @@
 # Deployment
 
-A push to `main` touching `stayplugged/`, `database/`, the root `package.json` or the workflow file runs
-`.github/workflows/azure-static-web-apps-zealous-tree-01ea78b10.yml`. Pull requests are not built or previewed.
+A push to `main` touching `stayplugged/`, `database/`, the root `package.json` or
+`package-lock.json`, or the workflow file runs
+`.github/workflows/azure-static-web-apps-zealous-tree-01ea78b10.yml`. Pull requests are
+linted and built by `.github/workflows/checks.yml`, but not previewed. To block merging on a failed check, make `checks`
+a required status check in the GitHub branch settings.
 
 ## How the app is packaged
 
@@ -47,6 +50,5 @@ Cloudflare manages `stayplugged.in`. Record types and proxy settings are not rec
 
 ## Known limits
 
-- `package-lock.json` is gitignored and `next-auth` and `lucide-react` use moving tags, so CI can install different
-  versions from one run to the next.
+- `next-auth` is a beta, so it is pinned to an exact version. Upgrade it deliberately and retest login.
 - Azure's Next.js hybrid support is a preview feature.

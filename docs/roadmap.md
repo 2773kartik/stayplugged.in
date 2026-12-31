@@ -7,14 +7,14 @@
 - Auth.js credentials login, JWT session with role, login page, sign out
 - Placeholder `/admin` page for signed-in users, checked on the server ([details](authentication.md))
 - Placeholder home page
-- Azure deployment workflow
+- Azure deployment workflow; lint and build checks on pull requests
 
 ## Planned
 
 - Article, section, tag and image management with revisions; editors submit for review, admins publish
 - Public article, section and tag pages
 - Newsletter signup, verification, unsubscribe and sending
-- Automated tests and pull-request checks
+- Automated tests
 
 ## Possible later
 
@@ -24,15 +24,15 @@
 
 ## Next tasks
 
-1. Commit the root lockfile, pin `next-auth` and `lucide-react`, and remove `stayplugged/package-lock.json`.
-2. Add pull-request checks for lint, build and a first set of auth tests.
-3. Document and agree a production migration step.
-4. Build article writing, submit-for-review and admin publishing, then the public article page.
+1. Build article writing: list, create and edit Markdown drafts, preview, revisions, starting sections.
+2. Build submit-for-review and admin-only publishing, with tests for the role rules.
+3. Build the public article page and latest stories on the home page.
+4. Rate-limit login.
+5. Document and agree a production migration step.
 
 ## Decisions needed
 
-1. Can editors edit other people's drafts, or change an article after it is published?
-2. Where are images stored?
-3. Which email provider sends newsletters?
-4. Should production migrations run in CI or stay manual?
-5. Store rendered HTML, or render Markdown on request? The brief mentions HTML; the schema stores only Markdown.
+1. Where are uploaded images stored? Not needed for the first articles.
+2. Which email provider sends newsletters?
+3. Should production migrations run in CI or stay manual?
+4. Store rendered HTML, or render Markdown on request? The brief mentions HTML; the schema stores only Markdown.
