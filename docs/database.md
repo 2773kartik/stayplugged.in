@@ -31,6 +31,14 @@ Status fields have no defaults; callers must set them.
   override variables that are already set.
 - `prisma generate` does not connect to the database or need `DATABASE_URL`.
 
+## Local database
+
+`npm run dev:local` (`scripts/dev-local.mjs`) needs no Docker. It uses `prisma dev`, applies committed migrations,
+upserts the admin `admin@local.test` / `localadmin`, and runs the app. It sets `DATABASE_URL` itself, so `database/.env`
+is never used, and it refuses a non-local address. Data is kept between runs.
+
+To reset it, stop the command, then from `database/` run `npx prisma dev rm stayplugged`.
+
 ## Migrations
 
 Existing: `20260721175022_init`, `20260722204855_password_hash`. The second adds a required column with no default,

@@ -18,7 +18,7 @@ Auth.js v5 beta, configured in `stayplugged/auth.ts`. There is no public registr
 | No `/admin` page | Successful login redirects to a 404 |
 | Login action throws on bad credentials | The user gets an error page, not a form message |
 | No login rate limiting | Password guessing is not slowed |
-| No script or seed creates a user | Accounts must be inserted manually |
+| No script creates a production user | Accounts must be inserted manually (`npm run dev:local` creates a local one) |
 | `SignOut` is not rendered | Signed-in users have no sign-out control |
 
 Fix the first three before shipping any admin feature.

@@ -26,8 +26,9 @@ Prisma 7 with `@prisma/adapter-pg`, Azure PostgreSQL Flexible Server, Azure Stat
 
 ```bash
 npm install                        # from the repo root; installs every workspace
-npm run generate -w database       # generate the Prisma client; required before dev or build
-npm run dev -w stayplugged
+npm run dev:local                  # local Postgres + migrations + test admin + app; use this for development
+npm run generate -w database       # generate the Prisma client; required before a build
+npm run dev -w stayplugged         # app only, against whatever database/.env points to (may be the Azure database)
 npm run lint -w stayplugged
 npm run build -w stayplugged       # compile + type-check
 npm run build:swa -w stayplugged   # exactly what the Azure deployment runs
