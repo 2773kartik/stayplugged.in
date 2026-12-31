@@ -14,8 +14,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "StayPlugged.in | Stay plugged in to what matters in India",
-  description: "A newsletter for curious Indian readers. Clear, well-researched stories on technology, business and science.",
+  title: "StayPlugged.in | Stay plugged in to what matters",
+  description: "A newsletter for curious readers. Clear, well-researched stories that are worth your time.",
 };
 
 export default function RootLayout({
