@@ -53,10 +53,12 @@ the only code that changes an existing article's status.
 | Publish (`REVIEW` to `PUBLISHED`) | **No** | Yes |
 | Create articles, edit own drafts | Yes | Yes |
 | See or edit someone else's draft | **No** | Yes |
+| Take down (`PUBLISHED` to `DRAFT`) | **No** | Yes |
 | Add or rename sections | **No** | Yes |
 | Change a published article (each change saves a revision) | **No** | Yes |
 
-There is no way to unpublish yet. A published article keeps its slug, so links do not break.
+An article that has ever been published keeps its slug and first publication date, even after it is taken down and
+republished. Public pages read articles only through `stayplugged/lib/published.ts`, which filters to `PUBLISHED`.
 
 ## Environment
 

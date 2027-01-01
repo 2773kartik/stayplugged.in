@@ -54,7 +54,7 @@ export function StatusActions({
           type="button"
           disabled={pending || unsaved}
           onClick={() => run(button)}
-          className={button.move === "return" ? secondaryButtonClass : primaryButtonClass}
+          className={button.move === "return" || button.move === "takeDown" ? secondaryButtonClass : primaryButtonClass}
         >
           {button.label}
         </button>

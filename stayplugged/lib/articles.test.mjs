@@ -27,10 +27,12 @@ test("editors submit and take back only their own articles", () => {
   assert.equal(canMove(editor, other("REVIEW"), "return"), false);
 });
 
-test("nothing moves a published article", () => {
+test("a published article can only be taken down, and only by an admin", () => {
   for (const move of ["submit", "return", "publish"]) {
     assert.equal(canMove(admin, own("PUBLISHED"), move), false);
   }
+  assert.deepEqual(STATUSES.map((status) => canMove(admin, other(status), "takeDown")), [false, false, true]);
+  for (const status of STATUSES) assert.equal(canMove(editor, own(status), "takeDown"), false);
 });
 
 test("editors edit only their own drafts; admins edit anything", () => {

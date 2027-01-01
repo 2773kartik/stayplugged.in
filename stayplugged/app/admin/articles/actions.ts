@@ -78,15 +78,16 @@ export async function saveArticle(input: ArticleInput): Promise<SaveResult> {
     if (id) {
       const current = await prisma.article.findFirst({
         where: { id, ...editableBy(user) },
-        select: { contentMd: true, slug: true, status: true },
+        select: { contentMd: true, slug: true, status: true, publishedAt: true },
       });
       if (!current) return fail("You cannot edit this article.");
       if (current.status !== "DRAFT") {
         const missing = missingForReview({ summary, contentMd });
         if (missing) return fail("Only drafts can be saved without a summary and text.");
       }
-      if (current.status === "PUBLISHED" && slug !== current.slug) {
-        return fail("The web address of a published article cannot change, because links to it would break.");
+      // Also after a take-down, so shared links work again if it is republished.
+      if (current.publishedAt && slug !== current.slug) {
+        return fail("The web address cannot change once an article has been published, because links to it would break.");
       }
 
       const version = new Date(text("version"));
@@ -127,7 +128,7 @@ export async function saveArticle(input: ArticleInput): Promise<SaveResult> {
 export type StatusInput = { id: string; version: string; move: Move };
 export type StatusResult = { ok: true; version: string } | { ok: false; error: string };
 
-/** Submits, returns or publishes an article. The only place an existing article's status changes. */
+/** Submits, returns, publishes or takes down an article. The only place an existing article's status changes. */
 export async function changeStatus(input: StatusInput): Promise<StatusResult> {
   const user = await getCurrentUser();
   if (!user) return { ok: false, error: "You are signed out. Sign in again." };
@@ -140,12 +141,12 @@ export async function changeStatus(input: StatusInput): Promise<StatusResult> {
 
   const article = await prisma.article.findFirst({
     where: { id, ...visibleTo(user) },
-    select: { authorId: true, status: true, summary: true, contentMd: true },
+    select: { authorId: true, status: true, summary: true, contentMd: true, publishedAt: true },
   });
   if (!article || !canMove(user, article, move)) {
     return { ok: false, error: "You cannot do that to this article. Reload the page to see its current status." };
   }
-  const missing = move === "return" ? null : missingForReview(article);
+  const missing = MOVES[move].to === "DRAFT" ? null : missingForReview(article);
   if (missing) return { ok: false, error: missing };
 
   const { from, to } = MOVES[move];
@@ -153,7 +154,8 @@ export async function changeStatus(input: StatusInput): Promise<StatusResult> {
   // Matching the version means an admin publishes exactly the text they were looking at.
   const { count } = await prisma.article.updateMany({
     where: { id, status: from, updatedAt: version },
-    data: { status: to, updatedAt, ...(to === "PUBLISHED" && { publishedAt: updatedAt }) },
+    // Republishing keeps the first publication date.
+    data: { status: to, updatedAt, ...(to === "PUBLISHED" && { publishedAt: article.publishedAt ?? updatedAt }) },
   });
   if (count === 0) return { ok: false, error: "This article just changed. Reload the page and check it first." };
 

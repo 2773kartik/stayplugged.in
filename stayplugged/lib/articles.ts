@@ -24,6 +24,7 @@ export const MOVES = {
   submit: { from: "DRAFT", to: "REVIEW", adminOnly: false },
   return: { from: "REVIEW", to: "DRAFT", adminOnly: false },
   publish: { from: "REVIEW", to: "PUBLISHED", adminOnly: true },
+  takeDown: { from: "PUBLISHED", to: "DRAFT", adminOnly: true },
 } as const satisfies Record<string, { from: Status; to: Status; adminOnly: boolean }>;
 
 export type Move = keyof typeof MOVES;

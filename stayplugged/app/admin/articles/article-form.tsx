@@ -26,7 +26,7 @@ export function ArticleForm({
   buttons = [],
 }: {
   sections: { id: string; name: string }[];
-  article?: Values & { id: string; version: string; status: "DRAFT" | "REVIEW" | "PUBLISHED" };
+  article?: Values & { id: string; version: string; status: "DRAFT" | "REVIEW" | "PUBLISHED"; slugLocked: boolean };
   buttons?: MoveButton[];
 }) {
   const router = useRouter();
@@ -46,7 +46,7 @@ export function ArticleForm({
   const [preview, setPreview] = useState(false);
   const [error, setError] = useState<string>();
   const [pending, startTransition] = useTransition();
-  const published = article?.status === "PUBLISHED";
+  const slugLocked = article?.slugLocked;
 
   const dirty = (Object.keys(values) as (keyof Values)[]).some((key) => values[key] !== saved[key]);
 
@@ -122,8 +122,8 @@ export function ArticleForm({
         </div>
         <div>
           <label htmlFor="slug" className={labelClass}>Web address</label>
-          <input {...field("slug")} maxLength={100} readOnly={published} placeholder="Made from the title" className={cn(inputClass, published && "text-foreground/60")} />
-          {published && <p className="mt-2 text-sm text-foreground/60">Fixed once published, so links keep working.</p>}
+          <input {...field("slug")} maxLength={100} readOnly={slugLocked} placeholder="Made from the title" className={cn(inputClass, slugLocked && "text-foreground/60")} />
+          {slugLocked && <p className="mt-2 text-sm text-foreground/60">Fixed once published, so links keep working.</p>}
         </div>
       </div>
 
