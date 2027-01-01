@@ -17,9 +17,9 @@ const nextCli = requireApp.resolve("next/dist/bin/next");
 const SERVER = process.env.LOCAL_DB_NAME ?? "stayplugged";
 // Fixed so restarts keep you signed in. Only ever used by this script.
 const LOCAL_AUTH_SECRET = "local-development-only-not-a-real-secret";
-// Newsletter signup: emails are printed here, and Cloudflare's public test keys always pass.
+// Newsletter signup: emails are printed here unless EMAIL_TRANSPORT=azure is set, and Cloudflare's public test keys always pass.
 const LOCAL_SIGNUP = {
-  EMAIL_TRANSPORT: "console",
+  EMAIL_TRANSPORT: process.env.EMAIL_TRANSPORT ?? "console",
   NEWSLETTER_LINK_SECRET: "local-development-only-not-a-real-secret",
   TURNSTILE_SITE_KEY: "1x00000000000000000000AA",
   TURNSTILE_SECRET_KEY: "1x0000000000000000000000000000000AA",
