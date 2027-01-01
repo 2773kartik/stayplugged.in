@@ -15,7 +15,7 @@ function siteUrl() {
 
 /** The Turnstile site key when signup is fully set up, otherwise null and the form is hidden. */
 export function signupSiteKey() {
-  const ready = process.env.TURNSTILE_SECRET_KEY && emailConfigured();
+  const ready = process.env.TURNSTILE_SECRET_KEY && process.env.NEWSLETTER_LINK_SECRET && emailConfigured();
   return (ready && process.env.TURNSTILE_SITE_KEY) || null;
 }
 

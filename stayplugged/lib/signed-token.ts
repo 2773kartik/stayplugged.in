@@ -2,8 +2,9 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 
 // Links in emails carry a signed token instead of a stored one, so there is nothing to look up or clean up.
 function sign(purpose: string, payload: string) {
-  const secret = process.env.AUTH_SECRET;
-  if (!secret) throw new Error("AUTH_SECRET is not set.");
+  // Not AUTH_SECRET: that one must be replaceable without breaking unsubscribe links already sent.
+  const secret = process.env.NEWSLETTER_LINK_SECRET;
+  if (!secret) throw new Error("NEWSLETTER_LINK_SECRET is not set.");
   return createHmac("sha256", secret).update(`${purpose}:${payload}`).digest("base64url");
 }
 

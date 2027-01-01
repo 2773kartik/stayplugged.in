@@ -3,7 +3,7 @@ import { test } from "node:test";
 
 import { createToken, readToken } from "./signed-token.ts";
 
-process.env.AUTH_SECRET = "test-only";
+process.env.NEWSLETTER_LINK_SECRET = "test-only";
 const later = new Date(Date.now() + 60_000);
 
 test("a valid token returns its ID", () => {
@@ -27,7 +27,7 @@ test("a token can last forever, but an expiry cannot be swapped for it", () => {
 
 test("a token signed with another secret is refused", () => {
   const token = createToken("confirm", "abc", later);
-  process.env.AUTH_SECRET = "other";
+  process.env.NEWSLETTER_LINK_SECRET = "other";
   assert.equal(readToken("confirm", token), null);
-  process.env.AUTH_SECRET = "test-only";
+  process.env.NEWSLETTER_LINK_SECRET = "test-only";
 });

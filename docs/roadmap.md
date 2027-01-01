@@ -13,7 +13,7 @@
   email sending is connected
 - Unsubscribe page and one-click unsubscribe for mail apps; no email links to them until issues are sent
 - Home page with up to six stories featured by an admin, or the newest six if none are
-- Weekly release workflow with production migrations ([details](deployment.md#releases)); not yet run
+- Weekly release workflow with production migrations ([details](deployment.md#releases)); first release 1 January 2027
 - Lint, unit test, build and migration checks on pull requests
 
 ## Planned
@@ -32,9 +32,8 @@
 
 ## Next tasks
 
-1. Run the first release and confirm it reaches production.
-2. Connect an email provider in `stayplugged/lib/email.ts`, then turn on newsletter signup.
-3. Writing and sending an issue, with the unsubscribe links in it.
+1. Connect an email provider in `stayplugged/lib/email.ts`, then turn on newsletter signup.
+2. Writing and sending an issue, with the unsubscribe links in it.
 
 ## Decisions needed
 

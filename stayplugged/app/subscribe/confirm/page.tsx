@@ -6,7 +6,8 @@ import { confirm } from "../actions";
 export const metadata: Metadata = {
   title: "Confirm your subscription | StayPlugged.in",
   robots: { index: false },
-  referrer: "no-referrer", // The address holds the token.
+  // Keeps the token in the address from other sites. "no-referrer" would break the form without JavaScript.
+  referrer: "same-origin",
 };
 
 // Opening this page changes nothing: email scanners open links, so only the button confirms.
