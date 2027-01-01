@@ -31,6 +31,7 @@ export default async function HistoryPage({
     where: { id, ...editableBy(user) },
     select: {
       title: true,
+      status: true,
       revisions: {
         select: { id: true, createdAt: true, editor: { select: { name: true } } },
         orderBy: { createdAt: "desc" },
@@ -78,10 +79,10 @@ export default async function HistoryPage({
 
       {selected && content && (
         <section className="mt-8">
-          {!isCurrent && (
+          {!isCurrent && (article.status === "DRAFT" || content.contentMd.trim()) && (
             <form action={restoreRevision} className="mb-6">
               <input type="hidden" name="revisionId" value={selected.id} />
-              <button type="submit" className={secondaryButtonClass}>Restore this version</button>
+              <button type="submit" className={secondaryButtonClass}>{article.status === "PUBLISHED" ? "Restore and publish this version" : "Restore this version"}</button>
             </form>
           )}
           {content.contentMd.trim() ? (

@@ -38,5 +38,6 @@ jobs:
           npx prisma migrate deploy
           npx prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --exit-code
       - run: npm run lint -w stayplugged
+      - run: npm test -w stayplugged
       # The same build the Azure deployment runs.
       - run: npm run build:swa -w stayplugged

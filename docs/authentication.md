@@ -43,19 +43,20 @@ admin and editor.
 
 ## Roles
 
-Editing and section rules are enforced through `editableBy()` in `stayplugged/lib/articles.ts` and the server actions.
-Submitting and publishing are decided but not yet implemented.
+`stayplugged/lib/articles.ts` holds the article rules and has unit tests. The server actions enforce them; `changeStatus` is
+the only code that changes an existing article's status.
 
 | Action | EDITOR | ADMIN |
 | --- | --- | --- |
-| Submit an article for review (`DRAFT` to `REVIEW`) | Yes | Yes |
+| Submit for review (`DRAFT` to `REVIEW`); needs a summary and text | Own | Any |
+| Move back to draft (`REVIEW` to `DRAFT`) | Own | Any |
 | Publish (`REVIEW` to `PUBLISHED`) | **No** | Yes |
 | Create articles, edit own drafts | Yes | Yes |
 | See or edit someone else's draft | **No** | Yes |
 | Add or rename sections | **No** | Yes |
 | Change a published article (each change saves a revision) | **No** | Yes |
 
-Enforce this on the server where the status changes, not only by hiding buttons.
+There is no way to unpublish yet. A published article keeps its slug, so links do not break.
 
 ## Environment
 

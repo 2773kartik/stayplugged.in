@@ -10,6 +10,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
+    "test": "node --test \"lib/*.test.mjs\"",
     "build:swa": "npm run generate --prefix ../database && next build && node scripts/prepare-standalone.mjs"
   },
   "dependencies": {

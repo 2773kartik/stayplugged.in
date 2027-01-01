@@ -31,11 +31,12 @@ npm run create-admin               # interactive; writes to the database in data
 npm run generate -w database       # generate the Prisma client; required before a build
 npm run dev -w stayplugged         # app only, against whatever database/.env points to (may be the Azure database)
 npm run lint -w stayplugged
+npm test -w stayplugged            # unit tests: lib/*.test.mjs, Node's built-in runner
 npm run build -w stayplugged       # compile + type-check
 npm run build:swa -w stayplugged   # exactly what the Azure deployment runs
 ```
 
-There is no test runner yet. Merging to `main` does not deploy. Production deploys only from
+Tests cover the article permission rules only. Merging to `main` does not deploy. Production deploys only from
 `release/*` branches, cut every Friday at 20:00 IST; see [docs/deployment.md](docs/deployment.md).
 
 ## Rules

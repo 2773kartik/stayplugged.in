@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
 import { prisma } from "@stayplugged/database";
-import { editableBy } from "@/lib/articles";
+import { canMove, editableBy, isMove, missingForReview, MOVES, visibleTo, type Move } from "@/lib/articles";
 import { getCurrentUser, requireUser } from "@/lib/session";
 import { SLUG_PATTERN, slugOrRandom } from "@/lib/slug";
 
@@ -78,15 +78,22 @@ export async function saveArticle(input: ArticleInput): Promise<SaveResult> {
     if (id) {
       const current = await prisma.article.findFirst({
         where: { id, ...editableBy(user) },
-        select: { contentMd: true },
+        select: { contentMd: true, slug: true, status: true },
       });
       if (!current) return fail("You cannot edit this article.");
+      if (current.status !== "DRAFT") {
+        const missing = missingForReview({ summary, contentMd });
+        if (missing) return fail("Only drafts can be saved without a summary and text.");
+      }
+      if (current.status === "PUBLISHED" && slug !== current.slug) {
+        return fail("The web address of a published article cannot change, because links to it would break.");
+      }
 
       const version = new Date(text("version"));
       if (Number.isNaN(version.getTime())) return fail("Reload the page and try again.");
 
       const saved = await prisma.$transaction(async (tx) => {
-        const { count } = await tx.article.updateMany({ where: { id, updatedAt: version }, data });
+        const { count } = await tx.article.updateMany({ where: { id, updatedAt: version, ...editableBy(user) }, data });
         if (count === 0) return false;
         if (current.contentMd !== contentMd) {
           await tx.articleRevision.create({ data: { articleId: id, editorId: user.id, contentMd } });
@@ -117,6 +124,43 @@ export async function saveArticle(input: ArticleInput): Promise<SaveResult> {
   }
 }
 
+export type StatusInput = { id: string; version: string; move: Move };
+export type StatusResult = { ok: true; version: string } | { ok: false; error: string };
+
+/** Submits, returns or publishes an article. The only place an existing article's status changes. */
+export async function changeStatus(input: StatusInput): Promise<StatusResult> {
+  const user = await getCurrentUser();
+  if (!user) return { ok: false, error: "You are signed out. Sign in again." };
+
+  const { id, version: rawVersion, move } = (input ?? {}) as Record<string, unknown>;
+  const version = new Date(typeof rawVersion === "string" ? rawVersion : "");
+  if (typeof id !== "string" || !isMove(move) || Number.isNaN(version.getTime())) {
+    return { ok: false, error: "Reload the page and try again." };
+  }
+
+  const article = await prisma.article.findFirst({
+    where: { id, ...visibleTo(user) },
+    select: { authorId: true, status: true, summary: true, contentMd: true },
+  });
+  if (!article || !canMove(user, article, move)) {
+    return { ok: false, error: "You cannot do that to this article. Reload the page to see its current status." };
+  }
+  const missing = move === "return" ? null : missingForReview(article);
+  if (missing) return { ok: false, error: missing };
+
+  const { from, to } = MOVES[move];
+  const updatedAt = new Date();
+  // Matching the version means an admin publishes exactly the text they were looking at.
+  const { count } = await prisma.article.updateMany({
+    where: { id, status: from, updatedAt: version },
+    data: { status: to, updatedAt, ...(to === "PUBLISHED" && { publishedAt: updatedAt }) },
+  });
+  if (count === 0) return { ok: false, error: "This article just changed. Reload the page and check it first." };
+
+  revalidatePath("/admin", "layout");
+  return { ok: true, version: updatedAt.toISOString() };
+}
+
 /** Makes an old revision the current text. The text it replaces is already a revision, so nothing is lost. */
 export async function restoreRevision(formData: FormData) {
   const user = await requireUser();
@@ -125,15 +169,20 @@ export async function restoreRevision(formData: FormData) {
 
   const revision = await prisma.articleRevision.findFirst({
     where: { id: revisionId, article: editableBy(user) },
-    select: { articleId: true, contentMd: true },
+    select: { articleId: true, contentMd: true, article: { select: { status: true } } },
   });
   if (!revision) redirect("/admin");
 
-  const { articleId, contentMd } = revision;
-  await prisma.$transaction([
-    prisma.article.update({ where: { id: articleId }, data: { contentMd } }),
-    prisma.articleRevision.create({ data: { articleId, editorId: user.id, contentMd } }),
-  ]);
+  const { articleId, contentMd, article } = revision;
+  if (article.status !== "DRAFT" && !contentMd.trim()) return;
+  await prisma.$transaction(async (tx) => {
+    // Checked again here, in case the article was submitted a moment ago.
+    const { count } = await tx.article.updateMany({
+      where: { id: articleId, status: article.status, ...editableBy(user) },
+      data: { contentMd },
+    });
+    if (count) await tx.articleRevision.create({ data: { articleId, editorId: user.id, contentMd } });
+  });
 
   revalidatePath("/admin", "layout");
   redirect(`/admin/articles/${articleId}`);
