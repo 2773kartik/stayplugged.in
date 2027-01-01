@@ -25,7 +25,12 @@ older than 7 days are deleted at the next signup.
 | --- | --- |
 | Signups from one IP address | 20 an hour; mobile networks share addresses |
 | Confirmation emails to one address | 1 every 15 minutes |
-| Confirmation emails in total | 60 an hour, under Azure's default of 100 |
+| Confirmation emails in total | 25 a minute and 60 an hour, under Azure's defaults of 30 and 100 |
+
+## Admin page
+
+`/admin/newsletter` (admins only) shows reader counts, emails sent and the latest failures. Every email adds an `EmailLog`
+row, kept for 90 days. A failure there means Azure refused the email. Bounces after that are not recorded yet.
 
 ## Unsubscribing
 

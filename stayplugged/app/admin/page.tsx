@@ -43,6 +43,7 @@ export default async function AdminPage() {
       <div className="flex flex-wrap items-center justify-between gap-4">
         <h1 className="text-3xl font-semibold tracking-tight">{isAdmin ? "Articles" : "Your articles"}</h1>
         <div className="flex items-center gap-5">
+          {isAdmin && <Link href="/admin/newsletter" className={linkClass}>Newsletter</Link>}
           {isAdmin && <Link href="/admin/sections" className={linkClass}>Sections</Link>}
           <Link href="/admin/articles/new" className={primaryButtonClass}>New article</Link>
         </div>

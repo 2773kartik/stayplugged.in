@@ -1,11 +1,12 @@
 import "server-only";
 
 import { prisma } from "@stayplugged/database";
-import { emailConfigured, sendEmail } from "./email";
+import { type Email, emailConfigured, sendEmail } from "./email";
 import { createToken, readToken } from "./signed-token";
 
 const DAY = 24 * 60 * 60_000;
 const CONFIRM_DAYS = 7;
+const LOG_DAYS = 90;
 const PURPOSE = "newsletter-confirm";
 const UNSUBSCRIBE = "newsletter-unsubscribe";
 
@@ -26,6 +27,25 @@ export function parseEmail(value: unknown) {
   return email.length <= 254 && /^[^\s@<>()",;:\\]+@[^\s@<>()",;:\\]+\.[a-z0-9-]{2,}$/.test(email) ? email : null;
 }
 
+/** Sends an email and records the result for the admin page. Throws if the provider refuses it. */
+async function sendLogged(subscriberId: string, kind: "CONFIRMATION", email: Email) {
+  let failure: unknown;
+  try {
+    await sendEmail(email);
+  } catch (error) {
+    failure = error;
+  }
+  try {
+    const error = failure ? String(failure instanceof Error ? failure.message : failure).slice(0, 500) : null;
+    await prisma.emailLog.create({ data: { subscriberId, kind, error } });
+    await prisma.emailLog.deleteMany({ where: { createdAt: { lt: new Date(Date.now() - LOG_DAYS * DAY) } } });
+  } catch (error) {
+    // The email has already gone or failed; losing its record must not change that.
+    console.error("Could not record an email", error);
+  }
+  if (failure) throw failure;
+}
+
 /** Saves a pending subscriber and emails a confirmation link. Does nothing for active or bounced addresses. */
 export async function requestSubscription(email: string) {
   // Forget people who never confirmed.
@@ -44,7 +64,7 @@ export async function requestSubscription(email: string) {
   const token = createToken(PURPOSE, subscriber.id, new Date(Date.now() + CONFIRM_DAYS * DAY));
   const link = `${siteUrl()}/subscribe/confirm?token=${encodeURIComponent(token)}`;
   const ignore = "If you did not ask for this, ignore this email and you will not hear from us again.";
-  await sendEmail({
+  await sendLogged(subscriber.id, "CONFIRMATION", {
     to: email,
     subject: "Confirm your StayPlugged subscription",
     text: `Confirm that you want the StayPlugged newsletter:\n\n${link}\n\nThe link works for ${CONFIRM_DAYS} days. ${ignore}`,
