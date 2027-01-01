@@ -15,6 +15,7 @@
   admins also send confirmations that had to wait
 - Unsubscribe page and one-click unsubscribe for mail apps; no email links to them until issues are sent
 - Home page with up to six stories featured by an admin, or the newest six if none are
+- Story cards: a sideways row on the home page (stacked on phones), a grid at `/articles`. Cover images are still a coloured placeholder
 - Weekly release workflow with production migrations ([details](deployment.md#releases)); first release 1 January 2027
 - Lint, unit test, build and migration checks on pull requests
 
