@@ -51,7 +51,22 @@ npx prisma migrate dev --name <change>   # development database only
 npx prisma migrate deploy                # apply committed migrations
 ```
 
-CI does **not** run migrations. Applying them to production is currently a manual step.
+Pull request checks apply every migration to an empty database and compare the result with the schema.
+
+Releases apply them to production, after the build and before the deploy. A release with pending migrations stops until
+someone starts it with `apply_migrations` ticked; see [deployment.md](deployment.md#releases). If a migration fails, the
+deploy does not run and the live app stays. Fix the cause, then use `prisma migrate resolve` before releasing again.
+
+The live app runs on the new schema until the deploy finishes, and a rollback does not undo migrations. Every migration
+must therefore work with the previous release's code:
+
+| Change | First release | Later release |
+| --- | --- | --- |
+| Add a required column | Add it as nullable or with a default; write to it | Backfill, then make it required |
+| Rename a column | Add the new one, write both, backfill | Switch reads, then drop the old one in a further release |
+| Drop a column | Stop using it in code and the Prisma schema, but leave it in the database | Drop it |
+
+Never edit a migration that has been applied; add a new one.
 
 ## Conventions
 

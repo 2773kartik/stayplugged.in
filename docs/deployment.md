@@ -1,10 +1,38 @@
 # Deployment
 
-A push to `main` touching `stayplugged/`, `database/`, the root `package.json` or
-`package-lock.json`, or the workflow file runs
-`.github/workflows/azure-static-web-apps-zealous-tree-01ea78b10.yml`. Pull requests are
-linted and built by `.github/workflows/checks.yml`, but not previewed. To block merging on a failed check, make `checks`
-a required status check in the GitHub branch settings.
+Merging to `main` does not deploy. `.github/workflows/release.yml` is the only workflow that deploys, and only from a
+`release/*` branch. Pull requests are checked by `.github/workflows/checks.yml`, but not previewed. To block merging on
+a failed check, make `checks` a required status check in the GitHub branch settings.
+
+## Releases
+
+Every Friday at 20:00 IST the workflow cuts `release/YYYY-MM-DD` from `main`, builds it, checks for pending migrations,
+deploys, and tags the commit `deployed/...`. It skips the week if no deployable file differs from what is live. GitHub
+can start scheduled runs late.
+
+Everything on `main` at the cut ships, so keep unfinished work unmerged or hidden.
+
+To start one by hand, use **Actions > Release > Run workflow** on `main`:
+
+| Task | `release` | `apply_migrations` |
+| --- | --- | --- |
+| Release now | empty | Tick if it has migrations |
+| Continue a release that stopped for migrations | That release branch | Tick |
+| Roll back | An older release branch | Leave clear |
+
+- **Hotfix:** merge the fix to `main`, then cherry-pick it into the newest release branch by pull request. Merging that
+  deploys it. Older release branches do not deploy on merge.
+- **After a rollback:** revert the bad change on `main`, or the next release ships it again. A rollback does not undo
+  migrations; see [database.md](database.md#migrations).
+
+## Settings outside the repo
+
+Azure, Cloudflare and GitHub settings take effect immediately, not with a release. Record each one under "Manual steps"
+in the pull request; the release run lists them.
+
+- **Add** a setting before merging the code that needs it.
+- **Change** a value by adding a new name if the live code and the new code need different values.
+- **Remove** a setting one release after the code stops using it.
 
 ## How the app is packaged
 
@@ -30,12 +58,13 @@ missing dependencies cannot resolve from the root, and run `node server.js` ther
 | --- | --- | --- |
 | `DATABASE_URL` | Static Web App environment variables; `database/.env` locally | PostgreSQL connection |
 | `AUTH_SECRET` | Static Web App environment variables; `stayplugged/.env` locally | Session encryption |
+| `PRODUCTION_DATABASE_URL` | GitHub Actions secret | Migrations during a release |
 | `AZURE_STATIC_WEB_APPS_API_TOKEN_ZEALOUS_TREE_01EA78B10` | GitHub Actions secret | Deployment |
 
 The build needs neither application variable. GitHub secrets are **not** passed to the running site; runtime values
 must be set on the Static Web App itself.
 
-PostgreSQL must accept connections from the Static Web App. Its firewall and TLS settings are not recorded in this repo.
+PostgreSQL must accept connections from the Static Web App and from GitHub-hosted runners, which apply migrations. Its firewall and TLS settings are not recorded in this repo.
 
 ## DNS
 
@@ -44,9 +73,9 @@ Cloudflare manages `stayplugged.in`. Record types and proxy settings are not rec
 ## Checklist
 
 1. `npm run lint -w stayplugged` and `npm run build:swa -w stayplugged` pass.
-2. Any new migration has been applied to production.
+2. Any new migration works with the code that is live now.
 3. New environment variables are set in Azure.
-4. Merge to `main`, watch the Action, then check `/`, `/login` and `/api/auth/session`.
+4. After the release, check `/`, `/login` and `/api/auth/session`.
 
 ## Known limits
 

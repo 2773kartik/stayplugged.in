@@ -35,7 +35,8 @@ npm run build -w stayplugged       # compile + type-check
 npm run build:swa -w stayplugged   # exactly what the Azure deployment runs
 ```
 
-There is no test runner yet. Deployment happens on push to `main`; see [docs/deployment.md](docs/deployment.md).
+There is no test runner yet. Merging to `main` does not deploy. Production deploys only from
+`release/*` branches, cut every Friday at 20:00 IST; see [docs/deployment.md](docs/deployment.md).
 
 ## Rules
 
