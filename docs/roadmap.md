@@ -3,7 +3,7 @@
 ## Built
 
 - npm workspace with the app and shared database package
-- Prisma schema and five migrations
+- Prisma schema and six migrations
 - Auth.js credentials login, JWT session with role, login page, sign out, login rate limits
 - Article drafts in `/admin`: list, create, edit in Markdown with preview, text history and restore
 - Review: editors submit, admins send back, publish or take down; rules covered by unit tests
@@ -11,7 +11,8 @@
 - Public article pages at `/articles/[slug]` with link previews, and all stories at `/articles`
 - Newsletter signup with a confirmation email, bot check and limits ([details](newsletter.md)); hidden in production until
   its settings are added in Azure
-- Email sending through Azure Communication Services, with reader counts and failures at `/admin/newsletter`
+- Email sending through Azure Communication Services, with reader counts and failures at `/admin/newsletter`, where
+  admins also send confirmations that had to wait
 - Unsubscribe page and one-click unsubscribe for mail apps; no email links to them until issues are sent
 - Home page with up to six stories featured by an admin, or the newest six if none are
 - Weekly release workflow with production migrations ([details](deployment.md#releases)); first release 1 January 2027

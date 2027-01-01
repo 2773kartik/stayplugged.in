@@ -1,2 +1,2 @@
 export * from "./client";
-export type { Role } from "@prisma/client";
+export type { Prisma, Role } from "@prisma/client";

@@ -45,7 +45,8 @@ To reset it, stop the command, then from `database/` run `npx prisma dev rm stay
 ## Migrations
 
 Existing: `20260721175022_init`, `20260722204855_password_hash`, `20270101120000_rate_limits`,
-`20270101130000_pending_subscribers`, `20270101140000_email_log`. The second adds a required column with no default,
+`20270101130000_pending_subscribers`, `20270101140000_email_log`,
+`20270101150000_waiting_confirmations`. The second adds a required column with no default,
 so it fails if `User` already contains rows.
 
 ```bash

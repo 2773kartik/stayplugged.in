@@ -5,6 +5,7 @@ import { linkClass } from "@/components/form-styles";
 import { formatDateTime } from "@/lib/dates";
 import { getNewsletterStats } from "@/lib/newsletter-stats";
 import { requireAdmin } from "@/lib/session";
+import { SendWaiting } from "./send-waiting";
 
 export const metadata: Metadata = {
   title: "Newsletter | StayPlugged.in",
@@ -29,7 +30,7 @@ function Numbers({ heading, items }: { heading: string; items: [label: string, v
 
 export default async function NewsletterPage() {
   await requireAdmin();
-  const { readers, emails, failures } = await getNewsletterStats();
+  const { readers, emails, failures, waiting } = await getNewsletterStats();
 
   return (
     <div className="py-6 sm:py-8">
@@ -55,6 +56,7 @@ export default async function NewsletterPage() {
           ["Failed in the last 30 days", emails.failed30Days],
         ]}
       />
+      <SendWaiting waiting={waiting} />
 
       <section className="mt-8">
         <h2 className="font-medium">Latest failures</h2>
