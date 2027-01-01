@@ -1,6 +1,7 @@
 import Link from "next/link";
 
-import { StoryList } from "@/components/story-list";
+import { StoryCard } from "@/components/story-card";
+import { StoryRow } from "@/components/story-row";
 import { signupSiteKey } from "@/lib/newsletter";
 import { getHomeStories } from "@/lib/published";
 import { SignupForm } from "./subscribe/signup-form";
@@ -30,9 +31,12 @@ export default async function Home() {
 
       {stories && stories.length > 0 && (
         <section className="mt-16">
-          <h2 className="text-xl font-semibold tracking-tight">Stories</h2>
-          <StoryList stories={stories} />
-          <Link href="/articles" className="text-sm font-medium underline underline-offset-4">All stories</Link>
+          <StoryRow title="Stories">
+            {stories.map((story) => (
+              <li key={story.slug}><StoryCard story={story} /></li>
+            ))}
+          </StoryRow>
+          <Link href="/articles" className="mt-4 inline-block text-sm font-medium underline underline-offset-4">All stories</Link>
         </section>
       )}
 
