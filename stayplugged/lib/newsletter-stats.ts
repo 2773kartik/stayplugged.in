@@ -1,6 +1,7 @@
 import "server-only";
 
 import { prisma } from "@stayplugged/database";
+import { countWaiting } from "./newsletter";
 
 const HOUR = 60 * 60_000;
 const DAY = 24 * HOUR;
@@ -12,7 +13,7 @@ export async function getNewsletterStats() {
   const joined = (ms: number) => prisma.subscriber.count({ where: { status: "SUBSCRIBED", subscribedAt: since(ms) } });
   const failed = { error: { not: null }, createdAt: since(30 * DAY) };
 
-  const [byStatus, joined7Days, joined30Days, sentLastHour, sent30Days, failed30Days, failures] = await Promise.all([
+  const [byStatus, joined7Days, joined30Days, sentLastHour, sent30Days, failed30Days, failures, waiting] = await Promise.all([
     prisma.subscriber.groupBy({ by: ["status"], _count: true }),
     joined(7 * DAY),
     joined(30 * DAY),
@@ -25,6 +26,7 @@ export async function getNewsletterStats() {
       orderBy: { createdAt: "desc" },
       take: 50,
     }),
+    countWaiting(),
   ]);
 
   const count = (status: (typeof byStatus)[number]["status"]) =>
@@ -40,5 +42,6 @@ export async function getNewsletterStats() {
     },
     emails: { sentLastHour, sent30Days, failed30Days },
     failures,
+    waiting,
   };
 }

@@ -101,6 +101,9 @@ model Subscriber {
   subscribedAt     DateTime           @default(now())
   unsubscribedAt   DateTime?
 
+  // Set while a confirmation email still has to be sent.
+  confirmationDueAt DateTime?
+
   createdAt        DateTime           @default(now())
 
   emails           EmailLog[]

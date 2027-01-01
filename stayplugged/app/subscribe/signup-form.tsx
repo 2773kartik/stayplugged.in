@@ -43,7 +43,7 @@ export function SignupForm({ siteKey }: { siteKey: string }) {
   const waiting = useRef<(token: string) => void>(undefined);
   const [email, setEmail] = useState("");
   const [error, setError] = useState<string>();
-  const [sent, setSent] = useState(false);
+  const [sent, setSent] = useState<"now" | "later">();
   const [pending, startTransition] = useTransition();
 
   // Cloudflare keeps checking on its widget until told that it is gone.
@@ -100,9 +100,11 @@ export function SignupForm({ siteKey }: { siteKey: string }) {
     setError(undefined);
     startTransition(async () => {
       let problem: string | undefined;
+      let delayed = false;
       try {
         const result = await subscribe({ email, website, token: await getToken() });
-        if (!result.ok) problem = result.error;
+        if (result.ok) delayed = Boolean(result.delayed);
+        else problem = result.error;
       } catch {
         problem = "Could not sign you up. Check your connection or ad blocker, then try again.";
       }
@@ -111,7 +113,7 @@ export function SignupForm({ siteKey }: { siteKey: string }) {
       if (widget.current && problem) window.turnstile?.reset(widget.current);
       startTransition(() => {
         setError(problem);
-        setSent(!problem);
+        setSent(problem ? undefined : delayed ? "later" : "now");
       });
     });
   }
@@ -120,9 +122,11 @@ export function SignupForm({ siteKey }: { siteKey: string }) {
     <div aria-live="polite" className="mt-8 max-w-xl">
       {sent ? (
         <p className="rounded-lg border border-foreground/15 px-4 py-3">
-          <span className="font-medium">Check your inbox.</span>{" "}
+          <span className="font-medium">{sent === "now" ? "Check your inbox." : "Your signup is saved."}</span>{" "}
           <span className="text-foreground/70">
-            If you are not subscribed yet, we have sent a link to confirm. Look in spam if it does not arrive.
+            {sent === "now"
+              ? "If you are not subscribed yet, we have sent a link to confirm. Look in spam if it does not arrive."
+              : "Lots of people are joining right now. If you are not subscribed yet, we will email you a link to confirm, but it may take a while."}
           </span>
         </p>
       ) : (

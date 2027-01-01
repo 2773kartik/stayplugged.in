@@ -5,15 +5,24 @@ import { after } from "next/server";
 
 import type { TokenFormState } from "@/components/token-form";
 import { clientIp } from "@/lib/client-ip";
-import { confirmSubscription, parseEmail, requestSubscription, signupSiteKey } from "@/lib/newsletter";
+import {
+  confirmSubscription,
+  countWaiting,
+  parseEmail,
+  saveSignup,
+  sendConfirmation,
+  signupSiteKey,
+  takeSendSlot,
+} from "@/lib/newsletter";
 import { takeAttempt } from "@/lib/rate-limit";
 import { passedBotCheck } from "@/lib/turnstile";
 
 const MINUTE = 60_000;
-const busy = (wait: string) => `Too many signups right now. Please try again in ${wait}.`;
+const MAX_WAITING = 1000;
+const BUSY = "Too many signups right now. Please try again in an hour.";
 
 export type SubscribeInput = { email: string; token: string; website: string };
-export type SubscribeResult = { ok: true } | { ok: false; error: string };
+export type SubscribeResult = { ok: true; delayed?: boolean } | { ok: false; error: string };
 
 export async function subscribe(input: SubscribeInput): Promise<SubscribeResult> {
   if (!signupSiteKey()) return { ok: false, error: "Signup is not available right now." };
@@ -33,31 +42,29 @@ export async function subscribe(input: SubscribeInput): Promise<SubscribeResult>
   // Generous per address, because mobile networks put many people behind one IP.
   const ip = clientIp(await headers());
   if (!(await takeAttempt([{ key: `signup-ip:${ip}`, max: 20, windowMs: 60 * MINUTE }]))) {
-    return { ok: false, error: busy("an hour") };
+    return { ok: false, error: BUSY };
   }
   const attempt = await takeAttempt([{ key: `signup-email:${email}`, max: 1, windowMs: 15 * MINUTE }]);
   // Already sent one a moment ago: same reply, no second email.
   if (!attempt) return { ok: true };
-  // Kept under the email provider's 30 a minute and 100 an hour, so nobody is promised an email that is refused.
-  if (!(await takeAttempt([{ key: "signup-minute", max: 25, windowMs: MINUTE }]))) {
+  // Over the sending limit, they are saved and an admin sends the email later. Capped so bots cannot fill the list.
+  const delayed = (await takeSendSlot()).wait !== null;
+  if (delayed && (await countWaiting()) >= MAX_WAITING) {
     await attempt.succeeded();
-    return { ok: false, error: busy("a minute") };
-  }
-  if (!(await takeAttempt([{ key: "signup-total", max: 60, windowMs: 60 * MINUTE }]))) {
-    await attempt.succeeded();
-    return { ok: false, error: busy("an hour") };
+    return { ok: false, error: BUSY };
   }
 
   // After the reply, so neither its wording nor its timing reveals who is subscribed.
   after(async () => {
     try {
-      await requestSubscription(email);
+      const id = await saveSignup(email);
+      if (id && !delayed) await sendConfirmation(id);
     } catch (error) {
       console.error("Could not send a confirmation email", error);
       await attempt.succeeded(); // Lets them try again straight away.
     }
   });
-  return { ok: true };
+  return { ok: true, delayed };
 }
 
 export async function confirm(_previous: TokenFormState, formData: FormData): Promise<TokenFormState> {

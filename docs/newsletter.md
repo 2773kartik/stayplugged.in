@@ -32,6 +32,10 @@ older than 7 days are deleted at the next signup.
 `/admin/newsletter` (admins only) shows reader counts, emails sent and the latest failures. Every email adds an `EmailLog`
 row, kept for 90 days. A failure there means Azure refused the email. Bounces after that are not recorded yet.
 
+Confirmation emails over the limit, or refused by Azure, wait in `Subscriber.confirmationDueAt`. An admin sends them with
+**Send now**, up to 25 a click and within the same limits. Nothing sends them automatically. At most 1,000 can wait; after
+that, new signups are asked to try again. Signups left waiting for 7 days are deleted like other unconfirmed ones.
+
 ## Unsubscribing
 
 Every issue must include both parts of `unsubscribeLinks(subscriberId)` from `stayplugged/lib/newsletter.ts`:
