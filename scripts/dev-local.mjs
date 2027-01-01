@@ -17,6 +17,12 @@ const nextCli = requireApp.resolve("next/dist/bin/next");
 const SERVER = process.env.LOCAL_DB_NAME ?? "stayplugged";
 // Fixed so restarts keep you signed in. Only ever used by this script.
 const LOCAL_AUTH_SECRET = "local-development-only-not-a-real-secret";
+// Newsletter signup: emails are printed here, and Cloudflare's public test keys always pass.
+const LOCAL_SIGNUP = {
+  EMAIL_TRANSPORT: "console",
+  TURNSTILE_SITE_KEY: "1x00000000000000000000AA",
+  TURNSTILE_SECRET_KEY: "1x0000000000000000000000000000000AA",
+};
 const USERS = [
   { email: "admin@local.test", password: "localadmin", name: "Local Admin", role: "ADMIN" },
   { email: "editor@local.test", password: "localeditor", name: "Local Editor", role: "EDITOR" },
@@ -111,9 +117,11 @@ try {
   for (const user of USERS) console.log(`Local ${user.role.toLowerCase()} login: ${user.email} / ${user.password}`);
   console.log();
 
+  const portFlag = process.argv.findIndex((arg) => arg === "--port" || arg === "-p");
+  const port = portFlag > 0 ? process.argv[portFlag + 1] : 3000;
   app = spawn(process.execPath, [nextCli, "dev", ...process.argv.slice(2)], {
     cwd: appDir,
-    env: { ...env, AUTH_SECRET: LOCAL_AUTH_SECRET },
+    env: { ...env, AUTH_SECRET: LOCAL_AUTH_SECRET, SITE_URL: `http://localhost:${port}`, ...LOCAL_SIGNUP },
     stdio: "inherit",
   });
   app.on("exit", (code) => shutdown(code ?? 0));

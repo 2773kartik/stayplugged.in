@@ -1,10 +1,13 @@
 import Link from "next/link";
 
 import { StoryList } from "@/components/story-list";
+import { signupSiteKey } from "@/lib/newsletter";
 import { getHomeStories } from "@/lib/published";
+import { SignupForm } from "./subscribe/signup-form";
 
 export default async function Home() {
   const stories = await getHomeStories();
+  const siteKey = signupSiteKey();
 
   return (
     <div className="py-12 sm:py-20">
@@ -22,6 +25,7 @@ export default async function Home() {
           A newsletter for curious readers. Clear, well-researched stories that
           are worth your time.
         </p>
+        {siteKey && <SignupForm siteKey={siteKey} />}
       </section>
 
       {stories && stories.length > 0 && (

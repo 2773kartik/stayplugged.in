@@ -16,6 +16,7 @@ enum Role {
 }
 
 enum SubscriberStatus {
+  PENDING
   SUBSCRIBED
   UNSUBSCRIBED
   BOUNCED
