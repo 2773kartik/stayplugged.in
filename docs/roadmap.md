@@ -6,17 +6,18 @@
 - Prisma schema and two migrations
 - Auth.js credentials login, JWT session with role, login page, sign out
 - Article drafts in `/admin`: list, create, edit in Markdown with preview, text history and restore
+- Review: editors submit, admins send back or publish; rules covered by unit tests
 - Sections: admins add and rename them at `/admin/sections`
 - Placeholder home page
 - Weekly release workflow with production migrations ([details](deployment.md#releases)); not yet run
-- Lint, build and migration checks on pull requests
+- Lint, unit test, build and migration checks on pull requests
 
 ## Planned
 
-- Submit for review and publishing; tag and image management
+- Unpublishing, review comments; tag and image management
 - Public article, section and tag pages
 - Newsletter signup, verification, unsubscribe and sending
-- Automated tests
+- Automated tests beyond the article rules
 
 ## Possible later
 
@@ -26,10 +27,9 @@
 
 ## Next tasks
 
-1. Build submit-for-review and admin-only publishing, with tests for the role rules.
-2. Build the public article page and latest stories on the home page.
-3. Rate-limit login.
-4. Run the first release by hand and confirm it reaches production.
+1. Build the public article page and latest stories on the home page.
+2. Rate-limit login.
+3. Run the first release by hand and confirm it reaches production.
 
 ## Decisions needed
 

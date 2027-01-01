@@ -7,6 +7,7 @@ import { inputClass, primaryButtonClass } from "@/components/form-styles";
 import { Markdown } from "@/components/markdown";
 import { cn } from "@/lib/utils";
 import { saveArticle } from "./actions";
+import { StatusActions, type MoveButton } from "./status-actions";
 
 type Values = {
   title: string;
@@ -22,9 +23,11 @@ const labelClass = "mb-2 block text-sm font-medium";
 export function ArticleForm({
   sections,
   article,
+  buttons = [],
 }: {
   sections: { id: string; name: string }[];
-  article?: Values & { id: string; version: string };
+  article?: Values & { id: string; version: string; status: "DRAFT" | "REVIEW" | "PUBLISHED" };
+  buttons?: MoveButton[];
 }) {
   const router = useRouter();
   const [values, setValues] = useState<Values>(() =>
@@ -43,6 +46,7 @@ export function ArticleForm({
   const [preview, setPreview] = useState(false);
   const [error, setError] = useState<string>();
   const [pending, startTransition] = useTransition();
+  const published = article?.status === "PUBLISHED";
 
   const dirty = (Object.keys(values) as (keyof Values)[]).some((key) => values[key] !== saved[key]);
 
@@ -118,7 +122,8 @@ export function ArticleForm({
         </div>
         <div>
           <label htmlFor="slug" className={labelClass}>Web address</label>
-          <input {...field("slug")} maxLength={100} placeholder="Made from the title" className={inputClass} />
+          <input {...field("slug")} maxLength={100} readOnly={published} placeholder="Made from the title" className={cn(inputClass, published && "text-foreground/60")} />
+          {published && <p className="mt-2 text-sm text-foreground/60">Fixed once published, so links keep working.</p>}
         </div>
       </div>
 
@@ -156,9 +161,9 @@ export function ArticleForm({
         )}
       </div>
 
-      <div className="sticky bottom-0 flex items-center gap-4 border-t border-foreground/10 bg-background py-4">
+      <div className="sticky bottom-0 flex flex-wrap items-center gap-x-4 gap-y-3 border-t border-foreground/10 bg-background py-4">
         <button type="submit" disabled={pending} className={primaryButtonClass}>
-          {pending ? "Saving..." : "Save draft"}
+          {pending ? "Saving..." : !article || article.status === "DRAFT" ? "Save draft" : "Save changes"}
         </button>
         <div aria-live="polite" className="text-sm">
           {error ? (
@@ -167,6 +172,17 @@ export function ArticleForm({
             <p className="text-foreground/60">{dirty ? "Unsaved changes" : article ? "Saved" : ""}</p>
           )}
         </div>
+        {article && version && (
+          <div className="sm:ml-auto">
+            <StatusActions
+              id={article.id}
+              version={version}
+              buttons={buttons}
+              unsaved={dirty || pending}
+              onChanged={setVersion}
+            />
+          </div>
+        )}
       </div>
     </form>
   );
