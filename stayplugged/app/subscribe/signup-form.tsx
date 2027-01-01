@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, useTransition } from "react";
+import { useCallback, useRef, useState, useTransition } from "react";
 
 import { inputClass, primaryButtonClass } from "@/components/form-styles";
 import { subscribe } from "./actions";
@@ -8,6 +8,7 @@ import { subscribe } from "./actions";
 type Turnstile = {
   render(element: HTMLElement, options: Record<string, unknown>): string;
   reset(id: string): void;
+  remove(id: string): void;
 };
 
 declare global {
@@ -35,7 +36,7 @@ function loadTurnstile() {
 }
 
 export function SignupForm({ siteKey }: { siteKey: string }) {
-  const box = useRef<HTMLDivElement>(null);
+  const box = useRef<HTMLDivElement | null>(null);
   const widget = useRef<string>(undefined);
   const starting = useRef<Promise<void>>(undefined);
   const token = useRef("");
@@ -44,6 +45,16 @@ export function SignupForm({ siteKey }: { siteKey: string }) {
   const [error, setError] = useState<string>();
   const [sent, setSent] = useState(false);
   const [pending, startTransition] = useTransition();
+
+  // Cloudflare keeps checking on its widget until told that it is gone.
+  const attachBox = useCallback((element: HTMLDivElement) => {
+    box.current = element;
+    return () => {
+      if (widget.current) window.turnstile?.remove(widget.current);
+      box.current = null;
+      widget.current = starting.current = undefined;
+    };
+  }, []);
 
   function start() {
     starting.current ??= loadTurnstile()
@@ -141,7 +152,7 @@ export function SignupForm({ siteKey }: { siteKey: string }) {
               <input name="website" tabIndex={-1} autoComplete="off" />
             </label>
           </div>
-          <div ref={box} className="mt-3 empty:mt-0" />
+          <div ref={attachBox} className="mt-3 empty:mt-0" />
           {error && <p className="mt-2 text-sm text-red-700 dark:text-red-300">{error}</p>}
         </form>
       )}
