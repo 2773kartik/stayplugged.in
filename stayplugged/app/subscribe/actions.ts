@@ -10,7 +10,7 @@ import { takeAttempt } from "@/lib/rate-limit";
 import { passedBotCheck } from "@/lib/turnstile";
 
 const MINUTE = 60_000;
-const BUSY = "Too many signups right now. Please try again in an hour.";
+const busy = (wait: string) => `Too many signups right now. Please try again in ${wait}.`;
 
 export type SubscribeInput = { email: string; token: string; website: string };
 export type SubscribeResult = { ok: true } | { ok: false; error: string };
@@ -33,15 +33,19 @@ export async function subscribe(input: SubscribeInput): Promise<SubscribeResult>
   // Generous per address, because mobile networks put many people behind one IP.
   const ip = clientIp(await headers());
   if (!(await takeAttempt([{ key: `signup-ip:${ip}`, max: 20, windowMs: 60 * MINUTE }]))) {
-    return { ok: false, error: BUSY };
+    return { ok: false, error: busy("an hour") };
   }
   const attempt = await takeAttempt([{ key: `signup-email:${email}`, max: 1, windowMs: 15 * MINUTE }]);
   // Already sent one a moment ago: same reply, no second email.
   if (!attempt) return { ok: true };
-  // Kept under the email provider's 100 an hour.
+  // Kept under the email provider's 30 a minute and 100 an hour, so nobody is promised an email that is refused.
+  if (!(await takeAttempt([{ key: "signup-minute", max: 25, windowMs: MINUTE }]))) {
+    await attempt.succeeded();
+    return { ok: false, error: busy("a minute") };
+  }
   if (!(await takeAttempt([{ key: "signup-total", max: 60, windowMs: 60 * MINUTE }]))) {
     await attempt.succeeded();
-    return { ok: false, error: BUSY };
+    return { ok: false, error: busy("an hour") };
   }
 
   // After the reply, so neither its wording nor its timing reveals who is subscribed.

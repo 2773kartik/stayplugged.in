@@ -29,6 +29,10 @@ enum SubscriberSource {
   OTHER
 }
 
+enum EmailKind {
+  CONFIRMATION
+}
+
 enum ArticleStatus {
   DRAFT
   REVIEW
@@ -98,6 +102,24 @@ model Subscriber {
   unsubscribedAt   DateTime?
 
   createdAt        DateTime           @default(now())
+
+  emails           EmailLog[]
+}
+
+// One row per email handed to the provider. `error` is null when the provider accepted it.
+model EmailLog {
+  id           String      @id @default(cuid())
+  kind         EmailKind
+  error        String?
+
+  createdAt    DateTime    @default(now())
+
+  subscriberId String?
+
+  subscriber   Subscriber? @relation(fields: [subscriberId], references: [id], onDelete: SetNull)
+
+  @@index([createdAt])
+  @@index([subscriberId])
 }
 
 ////////////////////////////////////////////////////////////
