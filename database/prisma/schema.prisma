@@ -69,6 +69,7 @@ model User {
   articles          Article[]
   newsletters       NewsletterIssue[]
   articleRevisions  ArticleRevision[]
+  images            Image[]
 }
 
 ////////////////////////////////////////////////////////////
@@ -165,8 +166,11 @@ model Image {
 
   storageKey  String
   url         String
+  // A smaller copy for story cards. Only cover images have one.
+  smallUrl    String?
 
   alt         String?
+  credit      String?
 
   width       Int
   height      Int
@@ -174,6 +178,9 @@ model Image {
 
   createdAt   DateTime    @default(now())
 
+  uploadedById String?
+
+  uploadedBy  User?       @relation(fields: [uploadedById], references: [id])
   coverFor    Article[]
 }
 

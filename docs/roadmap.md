@@ -3,7 +3,7 @@
 ## Built
 
 - npm workspace with the app and shared database package
-- Prisma schema and six migrations
+- Prisma schema and seven migrations
 - Auth.js credentials login, JWT session with role, login page, sign out, login rate limits
 - Article drafts in `/admin`: list, create, edit in Markdown with formatting buttons and preview, text history and restore
 - Review: editors submit, admins send back, publish or take down; rules covered by unit tests
@@ -15,15 +15,17 @@
   admins also send confirmations that had to wait
 - Unsubscribe page and one-click unsubscribe for mail apps; no email links to them until issues are sent
 - Home page with up to six stories featured by an admin, or the newest six if none are
-- Story cards: a sideways row on the home page (stacked on phones), a grid at `/articles`. Cover images are still a coloured placeholder
+- Story cards: a sideways row on the home page (stacked on phones), a grid at `/articles`, with the cover image or a colour for the section
+- Image uploads: a cropped cover and images in the text, with descriptions and credits; hidden in production until the
+  [storage settings](deployment.md#environment-variables) are added in Azure
 - Weekly release workflow with production migrations ([details](deployment.md#releases)); first release 1 January 2027
 - Lint, unit test, build and migration checks on pull requests
 
 ## Planned
 
 - Review comments when an article is sent back (later, once there are editors who need it)
-- Tag and image management
-- Public section and tag pages, preview images for shared links
+- Tag management, and a page to browse or reuse uploaded images
+- Public section and tag pages
 - Newsletter bounces and sending
 - Automated tests beyond the article rules
 
@@ -40,5 +42,4 @@
 
 ## Decisions needed
 
-1. Where are uploaded images stored? Not needed for the first articles.
-2. Store rendered HTML, or render Markdown on request? The brief mentions HTML; the schema stores only Markdown.
+1. Store rendered HTML, or render Markdown on request? The brief mentions HTML; the schema stores only Markdown.

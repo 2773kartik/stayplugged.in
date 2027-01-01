@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { format } from "./markdown-edit.ts";
+import { format, insertImage } from "./markdown-edit.ts";
 
 /** `⟦` and `⟧` mark the selection, `|` the cursor. Returns the result marked the same way. */
 function press(kind, marked) {
@@ -90,4 +90,14 @@ test("links select the part still to fill in", () => {
     ["see ⟦https://example.com⟧", "see [⟦link text⟧](https://example.com)"],
     ["see |", "see [⟦link text⟧](https://)"],
   ]);
+});
+
+test("images go on their own line, and their text cannot break the Markdown", () => {
+  const image = { url: "https://x.test/a.jpg", alt: "A [red] kite", credit: 'Photo: "Asha"' };
+  const insert = (text, at, extra) => { const edit = insertImage(text, at, { ...image, ...extra }); return text.slice(0, edit.from) + edit.text + text.slice(edit.to); };
+  const full = '![A \\[red\\] kite](https://x.test/a.jpg "Photo: \\"Asha\\"")';
+  assert.equal(insert("", 0), full + "\n\n");
+  assert.equal(insert("one two", 3), `one\n\n${full}\n\n two`);
+  assert.equal(insert("one\n\ntwo", 3), `one\n\n${full}\n\ntwo`);
+  assert.equal(insert("", 0, { alt: "a\n\nb", credit: "" }), "![a b](https://x.test/a.jpg)\n\n");
 });

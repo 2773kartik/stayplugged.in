@@ -20,6 +20,9 @@
 # production
 /build
 
+# images uploaded during local development
+/public/uploads/
+
 # misc
 .DS_Store
 *.pem

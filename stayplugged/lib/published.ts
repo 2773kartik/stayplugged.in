@@ -21,6 +21,7 @@ export const getPublishedArticle = cache((slug: string) =>
       publishedAt: true,
       section: { select: { name: true } },
       author: { select: { name: true } },
+      coverImage: { select: { url: true, alt: true, credit: true, width: true, height: true } },
     },
   }),
 );
@@ -31,6 +32,7 @@ const SUMMARY = {
   summary: true,
   publishedAt: true,
   section: { select: { name: true } },
+  coverImage: { select: { smallUrl: true } },
 } as const;
 
 const NEWEST_FIRST = { publishedAt: "desc" } as const;

@@ -8,6 +8,7 @@ import { Markdown } from "@/components/markdown";
 import { MarkdownEditor } from "@/components/markdown-editor";
 import { cn } from "@/lib/utils";
 import { saveArticle } from "./actions";
+import { CoverField, NO_COVER, type Cover } from "./cover-field";
 import { StatusActions, type MoveButton } from "./status-actions";
 
 type Values = {
@@ -16,19 +17,22 @@ type Values = {
   summary: string;
   contentMd: string;
   sectionId: string;
-};
+} & Cover;
 
-const EMPTY: Values = { title: "", slug: "", summary: "", contentMd: "", sectionId: "" };
+const EMPTY: Values = { title: "", slug: "", summary: "", contentMd: "", sectionId: "", ...NO_COVER };
 const labelClass = "mb-2 block text-sm font-medium";
 
 export function ArticleForm({
   sections,
   article,
   buttons = [],
+  canUpload,
 }: {
   sections: { id: string; name: string }[];
   article?: Values & { id: string; version: string; status: "DRAFT" | "REVIEW" | "PUBLISHED"; slugLocked: boolean };
   buttons?: MoveButton[];
+  /** False until image storage is set up. */
+  canUpload: boolean;
 }) {
   const router = useRouter();
   const [values, setValues] = useState<Values>(() =>
@@ -39,6 +43,10 @@ export function ArticleForm({
           summary: article.summary,
           contentMd: article.contentMd,
           sectionId: article.sectionId,
+          coverImageId: article.coverImageId,
+          coverUrl: article.coverUrl,
+          coverAlt: article.coverAlt,
+          coverCredit: article.coverCredit,
         }
       : EMPTY,
   );
@@ -133,6 +141,8 @@ export function ArticleForm({
         <textarea {...field("summary")} rows={2} maxLength={500} className={inputClass} />
       </div>
 
+      <CoverField cover={values} canUpload={canUpload} onChange={(cover) => setValues((current) => ({ ...current, ...cover }))} />
+
       <div>
         <div className="mb-2 flex items-center justify-between">
           <label htmlFor="contentMd" className="text-sm font-medium">Article</label>
@@ -147,7 +157,7 @@ export function ArticleForm({
         </div>
         {/* Hidden rather than unmounted, so undo history and scroll position survive a preview. */}
         <div className={cn(preview && "hidden")}>
-          <MarkdownEditor {...field("contentMd")} rows={22} />
+          <MarkdownEditor {...field("contentMd")} rows={22} canUpload={canUpload} />
         </div>
         {preview && (
           <div className="min-h-96 rounded-lg border border-foreground/20 p-5">

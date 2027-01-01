@@ -12,7 +12,7 @@ PostgreSQL through Prisma 7. Schema: `database/prisma/schema.prisma`. IDs are `c
 | `EmailLog` | Every email sent or refused, kept 90 days | `kind`, `error` (null if accepted), `subscriberId` |
 | `Section` | Content category | Unique `slug`; `sortOrder` |
 | `Tag` / `ArticleTag` | Tags, many-to-many | Join rows cascade on delete |
-| `Image` | Uploaded image metadata | Used as `Article.coverImage` |
+| `Image` | Every uploaded image | `Article.coverImage` uses `alt`, `credit` and `smallUrl`. Images inside the text keep their description and credit in the Markdown |
 | `Article` | Content | Requires author and section; indexed on `status`, `publishedAt`, `sectionId` |
 | `ArticleRevision` | `contentMd` history with editor | A full copy per text change; title and summary are not kept. Cascades with article |
 | `NewsletterIssue` / `NewsletterArticle` | Issue and its ordered articles | `displayOrder`; join cascades |
@@ -46,7 +46,7 @@ To reset it, stop the command, then from `database/` run `npx prisma dev rm stay
 
 Existing: `20260721175022_init`, `20260722204855_password_hash`, `20270101120000_rate_limits`,
 `20270101130000_pending_subscribers`, `20270101140000_email_log`,
-`20270101150000_waiting_confirmations`. The second adds a required column with no default,
+`20270101150000_waiting_confirmations`, `20270101160000_image_uploads`. The second adds a required column with no default,
 so it fails if `User` already contains rows.
 
 ```bash
