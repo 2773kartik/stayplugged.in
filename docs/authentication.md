@@ -11,7 +11,8 @@ Auth.js v5 beta, configured in `stayplugged/auth.ts`. There is no public registr
 4. The user ID and role are copied into the token and session. `/api/auth/[...nextauth]` exposes the Auth.js handlers.
 5. `stayplugged/lib/session.ts` is how pages read the session: `getCurrentUser()` returns the user or null, and
    `requireUser()` redirects to `/login`. A session without a role (issued before roles were stored) counts as signed out.
-6. `/admin` is a placeholder page open to editors and admins. Signed-in users who visit `/login` are sent to `/admin`.
+   `requireAdmin()` also sends editors back to `/admin`.
+6. `/admin` is open to editors and admins; `/admin/sections` is admin-only. Signed-in users who visit `/login` are sent to `/admin`.
 7. The header shows an Admin link and a sign-out button to signed-in users.
 
 There is deliberately no `proxy.ts`. Every page must check the session itself anyway, and every route already renders
@@ -24,7 +25,6 @@ Session types live in `stayplugged/next-auth.d.ts`. Do not name that file `auth.
 
 | Gap | Effect |
 | --- | --- |
-| No admin-only check exists yet | Nothing needs one so far; publishing will |
 | No login rate limiting | Password guessing is not slowed |
 
 ## Rules for new work
@@ -38,17 +38,21 @@ Session types live in `stayplugged/next-auth.d.ts`. Do not name that file `auth.
 
 `npm run create-admin` prompts for an email, name and hidden password, then creates an ADMIN or, after confirmation,
 resets an existing user. It uses `DATABASE_URL` from the environment or `database/.env` and shows the target first.
-Agents must not run it against a shared database; the user runs it. `npm run dev:local` creates its own local admin.
+Agents must not run it against a shared database; the user runs it. `npm run dev:local` creates its own local
+admin and editor.
 
 ## Roles
 
-Decided, not yet implemented:
+Editing and section rules are enforced through `editableBy()` in `stayplugged/lib/articles.ts` and the server actions.
+Submitting and publishing are decided but not yet implemented.
 
 | Action | EDITOR | ADMIN |
 | --- | --- | --- |
 | Submit an article for review (`DRAFT` to `REVIEW`) | Yes | Yes |
 | Publish (`REVIEW` to `PUBLISHED`) | **No** | Yes |
-| Edit someone else's draft | **No** | Yes |
+| Create articles, edit own drafts | Yes | Yes |
+| See or edit someone else's draft | **No** | Yes |
+| Add or rename sections | **No** | Yes |
 | Change a published article (each change saves a revision) | **No** | Yes |
 
 Enforce this on the server where the status changes, not only by hiding buttons.

@@ -27,5 +27,6 @@ built, they are intended to coordinate through database state, so no queue or se
 - **Source-only shared package.** Next.js transpiles it through `transpilePackages`.
 - **Stateless sessions.** JWTs; no session table.
 - **Markdown is the stored article format** (`contentMd`). There is no rendered-HTML column.
+  `components/markdown.tsx` renders it with `react-markdown`, which shows raw HTML as text instead of rendering it.
 
 Open decisions are listed in [roadmap.md](roadmap.md#decisions-needed).

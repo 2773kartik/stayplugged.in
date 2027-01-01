@@ -1,5 +1,5 @@
 // Starts a local Postgres (Prisma's built-in dev server), applies migrations, creates
-// a local admin user and runs the Next.js dev server. Never uses database/.env.
+// local users and starting sections, and runs the Next.js dev server. Never uses database/.env.
 import { spawn, spawnSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { createRequire } from "node:module";
@@ -17,7 +17,11 @@ const nextCli = requireApp.resolve("next/dist/bin/next");
 const SERVER = process.env.LOCAL_DB_NAME ?? "stayplugged";
 // Fixed so restarts keep you signed in. Only ever used by this script.
 const LOCAL_AUTH_SECRET = "local-development-only-not-a-real-secret";
-const ADMIN = { email: "admin@local.test", password: "localadmin", name: "Local Admin" };
+const USERS = [
+  { email: "admin@local.test", password: "localadmin", name: "Local Admin", role: "ADMIN" },
+  { email: "editor@local.test", password: "localeditor", name: "Local Editor", role: "EDITOR" },
+];
+const SECTIONS = ["Technology", "Business", "Science"];
 
 function prisma(args, env = process.env) {
   const result = spawnSync(process.execPath, [prismaCli, ...args], {
@@ -45,18 +49,30 @@ function startDatabase() {
   return url;
 }
 
-async function ensureAdmin(url) {
+async function seed(url) {
   const { Client } = requireDb("pg");
   const bcrypt = requireApp("bcryptjs");
   const client = new Client({ connectionString: url });
   await client.connect();
   try {
-    await client.query(
-      `INSERT INTO "User" ("id", "email", "name", "role", "passwordHash", "updatedAt")
-       VALUES ($1, $2, $3, 'ADMIN', $4, now())
-       ON CONFLICT ("email") DO UPDATE SET "passwordHash" = EXCLUDED."passwordHash"`,
-      [randomUUID(), ADMIN.email, ADMIN.name, await bcrypt.hash(ADMIN.password, 10)],
-    );
+    for (const user of USERS) {
+      await client.query(
+        `INSERT INTO "User" ("id", "email", "name", "role", "passwordHash", "updatedAt")
+         VALUES ($1, $2, $3, $4::"Role", $5, now())
+         ON CONFLICT ("email") DO UPDATE SET "passwordHash" = EXCLUDED."passwordHash"`,
+        [randomUUID(), user.email, user.name, user.role, await bcrypt.hash(user.password, 10)],
+      );
+    }
+    // Only into an empty table, so renamed sections do not come back.
+    const { rows } = await client.query('SELECT 1 FROM "Section" LIMIT 1');
+    if (rows.length === 0) {
+      for (const [index, name] of SECTIONS.entries()) {
+        await client.query(
+          'INSERT INTO "Section" ("id", "name", "slug", "sortOrder") VALUES ($1, $2, $3, $4)',
+          [randomUUID(), name, name.toLowerCase(), index + 1],
+        );
+      }
+    }
   } finally {
     await client.end();
   }
@@ -89,10 +105,11 @@ try {
   console.log("Applying migrations...");
   must("prisma generate", prisma(["generate"], env));
   must("prisma migrate deploy", prisma(["migrate", "deploy"], env));
-  await ensureAdmin(url);
+  await seed(url);
 
   console.log(`\nLocal database: ${url}`);
-  console.log(`Local login:    ${ADMIN.email} / ${ADMIN.password}\n`);
+  for (const user of USERS) console.log(`Local ${user.role.toLowerCase()} login: ${user.email} / ${user.password}`);
+  console.log();
 
   app = spawn(process.execPath, [nextCli, "dev", ...process.argv.slice(2)], {
     cwd: appDir,
