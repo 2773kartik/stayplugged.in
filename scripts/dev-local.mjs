@@ -55,6 +55,20 @@ function startDatabase() {
   return url;
 }
 
+/** Applies migrations and returns the database URL. Restarts the database if it stops responding. */
+function migrate(url) {
+  for (let attempt = 1; ; attempt++) {
+    const result = prisma(["migrate", "deploy"], { ...process.env, DATABASE_URL: url });
+    // P1001: can't reach the server. P1017: it closed the connection.
+    if (result.ok || attempt === 3 || !/P1001|P1017/.test(result.output)) {
+      must("prisma migrate deploy", result);
+      return url;
+    }
+    console.log("The local database stopped responding. Restarting it...");
+    url = startDatabase();
+  }
+}
+
 async function seed(url) {
   const { Client } = requireDb("pg");
   const bcrypt = requireApp("bcryptjs");
@@ -105,12 +119,12 @@ for (const signal of ["SIGINT", "SIGTERM"]) {
 try {
   console.log("Starting the local database...");
   started = true;
-  const url = startDatabase();
-  const env = { ...process.env, DATABASE_URL: url };
+  let url = startDatabase();
 
   console.log("Applying migrations...");
-  must("prisma generate", prisma(["generate"], env));
-  must("prisma migrate deploy", prisma(["migrate", "deploy"], env));
+  must("prisma generate", prisma(["generate"], { ...process.env, DATABASE_URL: url }));
+  url = migrate(url);
+  const env = { ...process.env, DATABASE_URL: url };
   await seed(url);
 
   console.log(`\nLocal database: ${url}`);
