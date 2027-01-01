@@ -1,0 +1,118 @@
+# The only workflow that deploys. See docs/deployment.md.
+name: Release
+
+on:
+  schedule:
+    - cron: "30 14 * * 5" # Friday 20:00 IST
+  workflow_dispatch:
+    inputs:
+      release:
+        description: "Existing release branch to deploy, e.g. release/2027-01-08. Empty: cut a new one from main."
+        type: string
+        default: ""
+      apply_migrations:
+        description: "Apply pending database migrations to production"
+        type: boolean
+        default: false
+  # Hotfix PRs merged into the current release branch. Branches pushed by the prepare job
+  # do not trigger this, because GitHub ignores pushes made with GITHUB_TOKEN.
+  push:
+    branches:
+      - "release/**"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: production
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      pull-requests: read
+    outputs:
+      branch: ${{ steps.pick.outputs.branch }}
+      sha: ${{ steps.pick.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event_name == 'push' && github.ref || 'main' }}
+          fetch-depth: 0
+      - id: pick
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE: ${{ inputs.release }}
+        run: bash scripts/pick-release.sh
+
+  verify:
+    needs: prepare
+    if: needs.prepare.outputs.sha != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ needs.prepare.outputs.sha }}
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      # Build first, so a broken build never changes the database.
+      - run: npm run build:swa -w stayplugged
+      - name: Check for pending migrations
+        id: migrations
+        env:
+          DATABASE_URL: ${{ secrets.PRODUCTION_DATABASE_URL }}
+        run: node scripts/pending-migrations.mjs
+      - name: Stop if migrations need a manual start
+        if: steps.migrations.outputs.pending != '0' && !inputs.apply_migrations
+        env:
+          BRANCH: ${{ needs.prepare.outputs.branch }}
+        run: |
+          echo "::error::$BRANCH has pending migrations. Review them, then run this workflow with release=$BRANCH and apply_migrations ticked."
+          exit 1
+      - name: Apply migrations
+        if: steps.migrations.outputs.pending != '0'
+        working-directory: database
+        env:
+          DATABASE_URL: ${{ secrets.PRODUCTION_DATABASE_URL }}
+        run: npx prisma migrate deploy
+
+  deploy:
+    needs: [prepare, verify]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ needs.prepare.outputs.sha }}
+      - uses: Azure/static-web-apps-deploy@v1
+        with:
+          azure_static_web_apps_api_token: ${{ secrets.AZURE_STATIC_WEB_APPS_API_TOKEN_ZEALOUS_TREE_01EA78B10 }}
+          repo_token: ${{ secrets.GITHUB_TOKEN }}
+          action: "upload"
+          app_location: "./stayplugged"
+          api_location: ""
+          output_location: ""
+          app_build_command: "npm run build:swa"
+
+  # The newest deployed/* tag is what production runs.
+  record:
+    needs: [prepare, deploy]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ needs.prepare.outputs.sha }}
+      - run: |
+          tag="deployed/$(TZ=Asia/Kolkata date +%F).$GITHUB_RUN_NUMBER.$GITHUB_RUN_ATTEMPT"
+          git tag "$tag"
+          git push origin "refs/tags/$tag"

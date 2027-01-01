@@ -7,7 +7,8 @@
 - Auth.js credentials login, JWT session with role, login page, sign out
 - Placeholder `/admin` page for signed-in users, checked on the server ([details](authentication.md))
 - Placeholder home page
-- Azure deployment workflow; lint and build checks on pull requests
+- Weekly release workflow with production migrations ([details](deployment.md#releases)); not yet run
+- Lint, build and migration checks on pull requests
 
 ## Planned
 
@@ -28,11 +29,10 @@
 2. Build submit-for-review and admin-only publishing, with tests for the role rules.
 3. Build the public article page and latest stories on the home page.
 4. Rate-limit login.
-5. Document and agree a production migration step.
+5. Run the first release by hand and confirm it reaches production.
 
 ## Decisions needed
 
 1. Where are uploaded images stored? Not needed for the first articles.
 2. Which email provider sends newsletters?
-3. Should production migrations run in CI or stay manual?
-4. Store rendered HTML, or render Markdown on request? The brief mentions HTML; the schema stores only Markdown.
+3. Store rendered HTML, or render Markdown on request? The brief mentions HTML; the schema stores only Markdown.
