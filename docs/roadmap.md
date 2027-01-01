@@ -3,8 +3,8 @@
 ## Built
 
 - npm workspace with the app and shared database package
-- Prisma schema and two migrations
-- Auth.js credentials login, JWT session with role, login page, sign out
+- Prisma schema and three migrations
+- Auth.js credentials login, JWT session with role, login page, sign out, login rate limits
 - Article drafts in `/admin`: list, create, edit in Markdown with preview, text history and restore
 - Review: editors submit, admins send back, publish or take down; rules covered by unit tests
 - Sections: admins add and rename them at `/admin/sections`
@@ -30,8 +30,7 @@
 ## Next tasks
 
 1. Run the first release and confirm it reaches production.
-2. Rate-limit login.
-3. Newsletter signup with email verification; needs an email provider first.
+2. Newsletter signup with email verification and bot protection; needs email sending set up first.
 
 ## Decisions needed
 

@@ -1,6 +1,6 @@
 "use server";
 
-import { signIn } from "@/auth";
+import { signIn, TooManyAttempts } from "@/auth";
 import { AuthError } from "next-auth";
 
 export type LoginState = { error?: string; email?: string };
@@ -24,9 +24,11 @@ export async function login(
 
     return {
       error:
-        error.type === "CredentialsSignin"
-          ? "Invalid email or password."
-          : "Sign in is unavailable right now. Please try again later.",
+        error instanceof TooManyAttempts
+          ? "Too many attempts. Wait 15 minutes, then try again."
+          : error.type === "CredentialsSignin"
+            ? "Invalid email or password."
+            : "Sign in is unavailable right now. Please try again later.",
       email: typeof email === "string" ? email : undefined,
     };
   }
