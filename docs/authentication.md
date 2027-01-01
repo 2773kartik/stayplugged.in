@@ -15,6 +15,21 @@ Auth.js v5 beta, configured in `stayplugged/auth.ts`. There is no public registr
 6. `/admin` is open to editors and admins; `/admin/sections` is admin-only. Signed-in users who visit `/login` are sent to `/admin`.
 7. The header shows an Admin link and a sign-out button to signed-in users.
 
+### Login limits
+
+`authorize` in `auth.ts` counts attempts before checking the password, through `lib/rate-limit.ts` and the `RateLimitHit` table:
+
+- 5 failures in 15 minutes for one email from one IP address.
+- 30 failures in 15 minutes for one email from anywhere. IP addresses can be rotated or faked, so this is the real limit.
+
+A successful login clears the first count. A blocked attempt is not counted, so the block ends on its own. Unknown emails
+are limited the same way. Someone using many addresses can still keep one account blocked while the attack lasts; existing
+sessions keep working. Keys are stored as HMAC hashes and deleted at the first login attempt after they expire.
+
+Other projects report that Azure Static Web Apps passes `x-azure-clientip`, `x-client-ip` and `x-real-ip` through from the visitor unchanged, so they
+must not be trusted. `lib/client-ip.ts` uses only the last `x-forwarded-for` entry. Confirm in production that it is the
+visitor's address; if it is not, the limits still work but are shared by everyone trying the same email.
+
 There is deliberately no `proxy.ts`. Every page must check the session itself anyway, and every route already renders
 dynamically, so a proxy would only repeat the check. Reconsider it if there are many admin routes or static pages to
 protect; exclude `/.swa/*` if you add one.
@@ -25,7 +40,7 @@ Session types live in `stayplugged/next-auth.d.ts`. Do not name that file `auth.
 
 | Gap | Effect |
 | --- | --- |
-| No login rate limiting | Password guessing is not slowed |
+| No password reset page | A forgotten password needs `npm run create-admin`. It does not lift a login block, which ends within 15 minutes |
 
 ## Rules for new work
 

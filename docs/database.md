@@ -7,6 +7,7 @@ PostgreSQL through Prisma 7. Schema: `database/prisma/schema.prisma`. IDs are `c
 | Model | Purpose | Notes |
 | --- | --- | --- |
 | `User` | Admin/editor accounts | Unique `email`; `role`; `passwordHash` |
+| `RateLimitHit` | Counted attempts, for login limits | Hashed `key`; rows are deleted after `expiresAt` |
 | `Subscriber` | Newsletter recipients | `status`, `source`, `verifiedAt`, `unsubscribedAt` |
 | `Section` | Content category | Unique `slug`; `sortOrder` |
 | `Tag` / `ArticleTag` | Tags, many-to-many | Join rows cascade on delete |
@@ -42,7 +43,7 @@ To reset it, stop the command, then from `database/` run `npx prisma dev rm stay
 
 ## Migrations
 
-Existing: `20260721175022_init`, `20260722204855_password_hash`. The second adds a required column with no default,
+Existing: `20260721175022_init`, `20260722204855_password_hash`, `20270101120000_rate_limits`. The second adds a required column with no default,
 so it fails if `User` already contains rows.
 
 ```bash
