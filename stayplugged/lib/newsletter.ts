@@ -7,10 +7,15 @@ import { createToken, readToken } from "./signed-token";
 const DAY = 24 * 60 * 60_000;
 const CONFIRM_DAYS = 7;
 const PURPOSE = "newsletter-confirm";
+const UNSUBSCRIBE = "newsletter-unsubscribe";
+
+function siteUrl() {
+  return process.env.SITE_URL ?? "https://stayplugged.in";
+}
 
 /** The Turnstile site key when signup is fully set up, otherwise null and the form is hidden. */
 export function signupSiteKey() {
-  const ready = process.env.TURNSTILE_SECRET_KEY && emailConfigured();
+  const ready = process.env.TURNSTILE_SECRET_KEY && process.env.NEWSLETTER_LINK_SECRET && emailConfigured();
   return (ready && process.env.TURNSTILE_SITE_KEY) || null;
 }
 
@@ -37,8 +42,7 @@ export async function requestSubscription(email: string) {
   if (subscriber.status !== "PENDING" && subscriber.status !== "UNSUBSCRIBED") return;
 
   const token = createToken(PURPOSE, subscriber.id, new Date(Date.now() + CONFIRM_DAYS * DAY));
-  const site = process.env.SITE_URL ?? "https://stayplugged.in";
-  const link = `${site}/subscribe/confirm?token=${encodeURIComponent(token)}`;
+  const link = `${siteUrl()}/subscribe/confirm?token=${encodeURIComponent(token)}`;
   const ignore = "If you did not ask for this, ignore this email and you will not hear from us again.";
   await sendEmail({
     to: email,
@@ -61,4 +65,30 @@ export async function confirmSubscription(token: unknown) {
   if (count > 0) return true;
   // Pressing the button twice is still a success.
   return (await prisma.subscriber.count({ where: { id, status: "SUBSCRIBED" } })) > 0;
+}
+
+/**
+ * Every issue must carry both: `link` in its text, and `headers` for the Unsubscribe button in mail apps.
+ * They never expire, because people unsubscribe from old emails too.
+ */
+export function unsubscribeLinks(subscriberId: string) {
+  const query = `token=${encodeURIComponent(createToken(UNSUBSCRIBE, subscriberId, "never"))}`;
+  return {
+    link: `${siteUrl()}/unsubscribe?${query}`,
+    headers: {
+      "List-Unsubscribe": `<${siteUrl()}/unsubscribe/one-click?${query}>`,
+      "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
+    },
+  };
+}
+
+/** False only when the link is not valid. Someone already off the list is a success. */
+export async function unsubscribe(token: unknown) {
+  const id = typeof token === "string" ? readToken(UNSUBSCRIBE, token) : null;
+  if (!id) return false;
+  await prisma.subscriber.updateMany({
+    where: { id, status: "SUBSCRIBED" },
+    data: { status: "UNSUBSCRIBED", unsubscribedAt: new Date() },
+  });
+  return true;
 }

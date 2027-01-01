@@ -11,8 +11,9 @@
 - Public article pages at `/articles/[slug]` with link previews, and all stories at `/articles`
 - Newsletter signup with a confirmation email, bot check and limits ([details](newsletter.md)); hidden in production until
   email sending is connected
+- Unsubscribe page and one-click unsubscribe for mail apps; no email links to them until issues are sent
 - Home page with up to six stories featured by an admin, or the newest six if none are
-- Weekly release workflow with production migrations ([details](deployment.md#releases)); not yet run
+- Weekly release workflow with production migrations ([details](deployment.md#releases)); first release 1 January 2027
 - Lint, unit test, build and migration checks on pull requests
 
 ## Planned
@@ -20,7 +21,7 @@
 - Review comments when an article is sent back (later, once there are editors who need it)
 - Tag and image management
 - Public section and tag pages, preview images for shared links
-- Newsletter unsubscribe, bounces and sending
+- Newsletter bounces and sending
 - Automated tests beyond the article rules
 
 ## Possible later
@@ -31,9 +32,8 @@
 
 ## Next tasks
 
-1. Run the first release and confirm it reaches production.
-2. Connect an email provider in `stayplugged/lib/email.ts`, then turn on newsletter signup.
-3. Unsubscribe links and sending an issue.
+1. Connect an email provider in `stayplugged/lib/email.ts`, then turn on newsletter signup.
+2. Writing and sending an issue, with the unsubscribe links in it.
 
 ## Decisions needed
 

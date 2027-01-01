@@ -20,6 +20,7 @@ const LOCAL_AUTH_SECRET = "local-development-only-not-a-real-secret";
 // Newsletter signup: emails are printed here, and Cloudflare's public test keys always pass.
 const LOCAL_SIGNUP = {
   EMAIL_TRANSPORT: "console",
+  NEWSLETTER_LINK_SECRET: "local-development-only-not-a-real-secret",
   TURNSTILE_SITE_KEY: "1x00000000000000000000AA",
   TURNSTILE_SECRET_KEY: "1x0000000000000000000000000000000AA",
 };
