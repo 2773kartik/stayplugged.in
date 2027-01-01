@@ -36,7 +36,7 @@ npm run build -w stayplugged       # compile + type-check
 npm run build:swa -w stayplugged   # exactly what the Azure deployment runs
 ```
 
-Tests cover article permissions, IP parsing, signed links and the Azure email request only. Merging to `main` does not deploy. Production deploys only from
+Tests cover article permissions, the editor's formatting buttons, IP parsing, signed links and the Azure email request only. Merging to `main` does not deploy. Production deploys only from
 `release/*` branches, cut every Friday at 20:00 IST; see [docs/deployment.md](docs/deployment.md).
 
 ## Rules

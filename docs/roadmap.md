@@ -5,7 +5,7 @@
 - npm workspace with the app and shared database package
 - Prisma schema and six migrations
 - Auth.js credentials login, JWT session with role, login page, sign out, login rate limits
-- Article drafts in `/admin`: list, create, edit in Markdown with preview, text history and restore
+- Article drafts in `/admin`: list, create, edit in Markdown with formatting buttons and preview, text history and restore
 - Review: editors submit, admins send back, publish or take down; rules covered by unit tests
 - Sections: admins add and rename them at `/admin/sections`
 - Public article pages at `/articles/[slug]` with link previews, and all stories at `/articles`

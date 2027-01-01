@@ -28,6 +28,7 @@ built, they are intended to coordinate through database state, so no queue or se
 - **Stateless sessions.** JWTs; no session table.
 - **Markdown is the stored article format** (`contentMd`). There is no rendered-HTML column.
   `components/markdown.tsx` renders it with `react-markdown`, which shows raw HTML as text instead of rendering it.
+  The editor's formatting buttons insert Markdown; their rules are in `lib/markdown-edit.ts`.
 - **The home page reads its stories on every visit.** At most six small records, so a cache is not worth the delay it adds.
   If the database is unreachable, the page loads without stories.
 

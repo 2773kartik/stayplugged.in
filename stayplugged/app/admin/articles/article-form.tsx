@@ -5,6 +5,7 @@ import { useEffect, useState, useTransition } from "react";
 
 import { inputClass, primaryButtonClass } from "@/components/form-styles";
 import { Markdown } from "@/components/markdown";
+import { MarkdownEditor } from "@/components/markdown-editor";
 import { cn } from "@/lib/utils";
 import { saveArticle } from "./actions";
 import { StatusActions, type MoveButton } from "./status-actions";
@@ -134,7 +135,7 @@ export function ArticleForm({
 
       <div>
         <div className="mb-2 flex items-center justify-between">
-          <label htmlFor="contentMd" className="text-sm font-medium">Article (Markdown)</label>
+          <label htmlFor="contentMd" className="text-sm font-medium">Article</label>
           <button
             type="button"
             aria-pressed={preview}
@@ -145,11 +146,9 @@ export function ArticleForm({
           </button>
         </div>
         {/* Hidden rather than unmounted, so undo history and scroll position survive a preview. */}
-        <textarea
-          {...field("contentMd")}
-          rows={22}
-          className={cn(inputClass, "font-mono text-sm leading-6", preview && "hidden")}
-        />
+        <div className={cn(preview && "hidden")}>
+          <MarkdownEditor {...field("contentMd")} rows={22} />
+        </div>
         {preview && (
           <div className="min-h-96 rounded-lg border border-foreground/20 p-5">
             {values.contentMd.trim() ? (
