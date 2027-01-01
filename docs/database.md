@@ -12,7 +12,7 @@ PostgreSQL through Prisma 7. Schema: `database/prisma/schema.prisma`. IDs are `c
 | `Tag` / `ArticleTag` | Tags, many-to-many | Join rows cascade on delete |
 | `Image` | Uploaded image metadata | Used as `Article.coverImage` |
 | `Article` | Content | Requires author and section; indexed on `status`, `publishedAt`, `sectionId` |
-| `ArticleRevision` | `contentMd` history with editor | Cascades with article |
+| `ArticleRevision` | `contentMd` history with editor | A full copy per text change; title and summary are not kept. Cascades with article |
 | `NewsletterIssue` / `NewsletterArticle` | Issue and its ordered articles | `displayOrder`; join cascades |
 | `Source` | Discovery source | Optional `rssUrl`; `active` |
 | `DiscoveredArticle` | Candidate item | Unique `hash` for deduplication; optional link to resulting `Article` |

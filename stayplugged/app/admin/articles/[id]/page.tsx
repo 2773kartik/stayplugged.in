@@ -5,10 +5,11 @@ import { notFound } from "next/navigation";
 import { prisma } from "@stayplugged/database";
 import { linkClass } from "@/components/form-styles";
 import { Markdown } from "@/components/markdown";
-import { canEdit, canMove, visibleTo } from "@/lib/articles";
+import { canEdit, canFeature, canMove, visibleTo } from "@/lib/articles";
 import { STATUS_LABEL } from "@/lib/status-label";
 import { requireUser } from "@/lib/session";
 import { ArticleForm } from "../article-form";
+import { FeatureToggle } from "../feature-toggle";
 import { StatusActions, type MoveButton } from "../status-actions";
 
 export const metadata: Metadata = {
@@ -31,6 +32,8 @@ export default async function EditArticlePage({ params }: { params: Promise<{ id
         contentMd: true,
         sectionId: true,
         status: true,
+        publishedAt: true,
+        featured: true,
         authorId: true,
         author: { select: { name: true } },
         section: { select: { name: true } },
@@ -41,13 +44,18 @@ export default async function EditArticlePage({ params }: { params: Promise<{ id
   ]);
   if (!article) notFound();
 
-  const { updatedAt, author, section, authorId, ...values } = article;
+  const { updatedAt, publishedAt, featured, author, section, authorId, ...values } = article;
   const version = updatedAt.toISOString();
   const isOwn = authorId === user.id;
   const moves: MoveButton[] = [
     { move: "return", label: isOwn ? "Move back to draft" : "Send back to draft" },
     { move: "submit", label: "Submit for review" },
-    { move: "publish", label: "Publish", confirm: `Publish “${article.title}”?` },
+    { move: "publish", label: "Publish", confirm: `Publish “${article.title}”? Anyone will be able to read it.` },
+    {
+      move: "takeDown",
+      label: "Take down",
+      confirm: `Take down “${article.title}”? Readers will no longer see it, and it goes back to draft.`,
+    },
   ];
   const buttons = moves.filter(({ move }) => canMove(user, article, move));
   const editable = canEdit(user, article);
@@ -62,10 +70,17 @@ export default async function EditArticlePage({ params }: { params: Promise<{ id
       <p className="mt-2 text-sm text-foreground/70">
         {STATUS_LABEL[article.status]} · By {author.name}
         {!editable && ` · ${section.name}`}
+        {article.status === "PUBLISHED" && (
+          <>
+            {" · "}
+            <Link href={`/articles/${article.slug}`} className="underline underline-offset-4">View on site</Link>
+          </>
+        )}
       </p>
+      {canFeature(user, article) && <FeatureToggle id={id} featured={featured} />}
 
       {editable ? (
-        <ArticleForm sections={sections} article={{ ...values, version }} buttons={buttons} />
+        <ArticleForm sections={sections} article={{ ...values, version, slugLocked: publishedAt !== null }} buttons={buttons} />
       ) : (
         <>
           <div className="mt-6 space-y-3 rounded-lg border border-foreground/15 p-4">

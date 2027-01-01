@@ -24,6 +24,7 @@ export const MOVES = {
   submit: { from: "DRAFT", to: "REVIEW", adminOnly: false },
   return: { from: "REVIEW", to: "DRAFT", adminOnly: false },
   publish: { from: "REVIEW", to: "PUBLISHED", adminOnly: true },
+  takeDown: { from: "PUBLISHED", to: "DRAFT", adminOnly: true },
 } as const satisfies Record<string, { from: Status; to: Status; adminOnly: boolean }>;
 
 export type Move = keyof typeof MOVES;
@@ -37,6 +38,14 @@ export function canMove(user: User, article: { authorId: string; status: Status 
   const { from, adminOnly } = MOVES[move];
   if (article.status !== from) return false;
   return user.role === "ADMIN" || (!adminOnly && article.authorId === user.id);
+}
+
+/** How many stories the home page shows. */
+export const MAX_FEATURED = 6;
+
+/** Only admins choose what the home page features, and only from published articles. */
+export function canFeature(user: User, article: { status: Status }) {
+  return user.role === "ADMIN" && article.status === "PUBLISHED";
 }
 
 /** What an article still needs before it can leave draft, or null. */

@@ -14,6 +14,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://stayplugged.in"),
   title: "StayPlugged.in | Stay plugged in to what matters",
   description: "A newsletter for curious readers. Clear, well-researched stories that are worth your time.",
 };
