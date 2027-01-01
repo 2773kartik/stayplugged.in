@@ -1,8 +1,11 @@
 # Newsletter signup and unsubscribe
 
-The form on the home page appears only when `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY`, `NEWSLETTER_LINK_SECRET` and an
-email provider are set.
-No provider is connected yet, so it is hidden in production. `npm run dev:local` turns it on and prints emails.
+The form on the home page appears only when `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY`, `NEWSLETTER_LINK_SECRET`,
+`AZURE_EMAIL_CONNECTION_STRING` and `EMAIL_FROM` are set. `npm run dev:local` turns it on and prints emails.
+
+Emails go through Azure Communication Services from `news.stayplugged.in`, in `stayplugged/lib/azure-email.ts`. Microsoft
+retires that service on 30 September 2028, so replace the provider in `stayplugged/lib/email.ts` before then. Azure
+accepting an email does not mean it was delivered; bounces are not recorded yet.
 
 ## Flow
 
@@ -37,6 +40,10 @@ contains them so far. Signing up and confirming again resubscribes.
 ## Turning it on
 
 1. In Cloudflare, open **Turnstile**, add a widget in **Managed** mode for `stayplugged.in` and any `www` or Azure hostname in use.
-2. Connect a provider in `stayplugged/lib/email.ts`.
+2. In Azure, verify the domain with SPF and both DKIM records, and connect it to the Communication Services resource.
+   Then set `AZURE_EMAIL_CONNECTION_STRING`, `EMAIL_FROM` and optionally `EMAIL_REPLY_TO` on the Azure Static Web App.
 3. Set `NEWSLETTER_LINK_SECRET` on the Azure Static Web App to a new random value of at least 32 characters.
 4. Set both Turnstile variables there too. The secret key must never reach the browser or the repo.
+
+To send real emails from your own machine, put the email variables in `stayplugged/.env` (not committed) and start with
+`EMAIL_TRANSPORT=azure`. In PowerShell: `$env:EMAIL_TRANSPORT="azure"; npm run dev:local`.

@@ -10,7 +10,8 @@
 - Sections: admins add and rename them at `/admin/sections`
 - Public article pages at `/articles/[slug]` with link previews, and all stories at `/articles`
 - Newsletter signup with a confirmation email, bot check and limits ([details](newsletter.md)); hidden in production until
-  email sending is connected
+  its settings are added in Azure
+- Email sending through Azure Communication Services
 - Unsubscribe page and one-click unsubscribe for mail apps; no email links to them until issues are sent
 - Home page with up to six stories featured by an admin, or the newest six if none are
 - Weekly release workflow with production migrations ([details](deployment.md#releases)); first release 1 January 2027
@@ -32,11 +33,10 @@
 
 ## Next tasks
 
-1. Connect an email provider in `stayplugged/lib/email.ts`, then turn on newsletter signup.
+1. Add the settings in [newsletter.md](newsletter.md#turning-it-on) to turn on newsletter signup.
 2. Writing and sending an issue, with the unsubscribe links in it.
 
 ## Decisions needed
 
 1. Where are uploaded images stored? Not needed for the first articles.
-2. Which email provider sends newsletters?
-3. Store rendered HTML, or render Markdown on request? The brief mentions HTML; the schema stores only Markdown.
+2. Store rendered HTML, or render Markdown on request? The brief mentions HTML; the schema stores only Markdown.

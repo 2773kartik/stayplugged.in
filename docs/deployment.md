@@ -60,6 +60,9 @@ missing dependencies cannot resolve from the root, and run `node server.js` ther
 | `AUTH_SECRET` | Static Web App environment variables; `stayplugged/.env` locally | Session encryption |
 | `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | Static Web App environment variables | Newsletter bot check; see [newsletter.md](newsletter.md) |
 | `NEWSLETTER_LINK_SECRET` | Static Web App environment variables | Signs confirm and unsubscribe links. Never change it; see [newsletter.md](newsletter.md) |
+| `AZURE_EMAIL_CONNECTION_STRING` | Static Web App environment variables | Sends email; from **Keys** on the Communication Services resource |
+| `EMAIL_FROM` | Static Web App environment variables | Sender, which must exist under MailFrom addresses in Azure |
+| `EMAIL_REPLY_TO` | Static Web App environment variables | Optional address for replies |
 | `EMAIL_TRANSPORT` | Set by `npm run dev:local` only | `console` prints emails. Never set it in production |
 | `PRODUCTION_DATABASE_URL` | GitHub Actions secret | Migrations during a release |
 | `AZURE_STATIC_WEB_APPS_API_TOKEN_ZEALOUS_TREE_01EA78B10` | GitHub Actions secret | Deployment |
