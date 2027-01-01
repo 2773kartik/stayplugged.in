@@ -7,8 +7,8 @@ PostgreSQL through Prisma 7. Schema: `database/prisma/schema.prisma`. IDs are `c
 | Model | Purpose | Notes |
 | --- | --- | --- |
 | `User` | Admin/editor accounts | Unique `email`; `role`; `passwordHash` |
-| `RateLimitHit` | Counted attempts, for login limits | Hashed `key`; rows are deleted after `expiresAt` |
-| `Subscriber` | Newsletter recipients | `status`, `source`, `verifiedAt`, `unsubscribedAt` |
+| `RateLimitHit` | Counted attempts, for login and signup limits | Hashed `key`; rows are deleted after `expiresAt` |
+| `Subscriber` | Newsletter recipients; send only to `SUBSCRIBED` | `status`, `source`, `verifiedAt`, `unsubscribedAt` |
 | `Section` | Content category | Unique `slug`; `sortOrder` |
 | `Tag` / `ArticleTag` | Tags, many-to-many | Join rows cascade on delete |
 | `Image` | Uploaded image metadata | Used as `Article.coverImage` |
@@ -19,7 +19,7 @@ PostgreSQL through Prisma 7. Schema: `database/prisma/schema.prisma`. IDs are `c
 | `DiscoveredArticle` | Candidate item | Unique `hash` for deduplication; optional link to resulting `Article` |
 | `GeneratedImage` | AI image and prompt | Belongs to an article; not linked to `Image` |
 
-Enums: `Role` (ADMIN, EDITOR), `SubscriberStatus` (SUBSCRIBED, UNSUBSCRIBED, BOUNCED), `SubscriberSource`
+Enums: `Role` (ADMIN, EDITOR), `SubscriberStatus` (PENDING, SUBSCRIBED, UNSUBSCRIBED, BOUNCED), `SubscriberSource`
 (WEBSITE, REFERRAL, SOCIALS, OTHER), `ArticleStatus` (DRAFT, REVIEW, PUBLISHED), `NewsletterStatus` (DRAFT,
 SCHEDULED, SENT), `DiscoveryStatus` (NEW, REVIEWED, REJECTED, PUBLISHED).
 
@@ -43,7 +43,8 @@ To reset it, stop the command, then from `database/` run `npx prisma dev rm stay
 
 ## Migrations
 
-Existing: `20260721175022_init`, `20260722204855_password_hash`, `20270101120000_rate_limits`. The second adds a required column with no default,
+Existing: `20260721175022_init`, `20260722204855_password_hash`, `20270101120000_rate_limits`,
+`20270101130000_pending_subscribers`. The second adds a required column with no default,
 so it fails if `User` already contains rows.
 
 ```bash
