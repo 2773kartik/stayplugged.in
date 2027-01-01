@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
 import { prisma } from "@stayplugged/database";
-import { canMove, editableBy, isMove, missingForReview, MOVES, visibleTo, type Move } from "@/lib/articles";
+import { canFeature, canMove, editableBy, isMove, MAX_FEATURED, missingForReview, MOVES, visibleTo, type Move } from "@/lib/articles";
 import { getCurrentUser, requireUser } from "@/lib/session";
 import { SLUG_PATTERN, slugOrRandom } from "@/lib/slug";
 
@@ -154,13 +154,50 @@ export async function changeStatus(input: StatusInput): Promise<StatusResult> {
   // Matching the version means an admin publishes exactly the text they were looking at.
   const { count } = await prisma.article.updateMany({
     where: { id, status: from, updatedAt: version },
-    // Republishing keeps the first publication date.
-    data: { status: to, updatedAt, ...(to === "PUBLISHED" && { publishedAt: article.publishedAt ?? updatedAt }) },
+    data: {
+      status: to,
+      updatedAt,
+      // Republishing keeps the first publication date, but an admin has to feature the article again.
+      ...(to === "PUBLISHED" ? { publishedAt: article.publishedAt ?? updatedAt } : { featured: false }),
+    },
   });
   if (count === 0) return { ok: false, error: "This article just changed. Reload the page and check it first." };
 
   revalidatePath("/admin", "layout");
   return { ok: true, version: updatedAt.toISOString() };
+}
+
+/** Adds a published article to the home page, or removes it. */
+export async function setFeatured(input: { id: string; featured: boolean }): Promise<{ error?: string }> {
+  const user = await getCurrentUser();
+  if (!user) return { error: "You are signed out. Sign in again." };
+
+  const { id, featured } = (input ?? {}) as Record<string, unknown>;
+  if (typeof id !== "string" || typeof featured !== "boolean") return { error: "Reload the page and try again." };
+
+  const article = await prisma.article.findFirst({
+    where: { id, ...visibleTo(user) },
+    select: { status: true, updatedAt: true },
+  });
+  if (!article || !canFeature(user, article)) return { error: "Only admins can feature articles, once published." };
+
+  if (featured) {
+    const others = await prisma.article.count({ where: { featured: true, status: "PUBLISHED", NOT: { id } } });
+    if (others >= MAX_FEATURED) {
+      return { error: `The home page already features ${MAX_FEATURED} stories. Remove one first.` };
+    }
+  }
+
+  // Keeps `updatedAt`, because the text did not change and an open editor must still be able to save.
+  const { updatedAt } = article;
+  const { count } = await prisma.article.updateMany({
+    where: { id, status: "PUBLISHED", updatedAt },
+    data: { featured, updatedAt },
+  });
+  if (count === 0) return { error: "This article just changed. Please try again." };
+
+  revalidatePath("/admin", "layout");
+  return {};
 }
 
 /** Makes an old revision the current text. The text it replaces is already a revision, so nothing is lost. */

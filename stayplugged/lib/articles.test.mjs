@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { canEdit, canMove, editableBy, isMove, missingForReview, visibleTo } from "./articles.ts";
+import { canEdit, canFeature, canMove, editableBy, isMove, missingForReview, visibleTo } from "./articles.ts";
 
 const admin = { id: "admin", role: "ADMIN" };
 const editor = { id: "editor", role: "EDITOR" };
@@ -48,6 +48,11 @@ test("database filters match the rules", () => {
   assert.deepEqual(editableBy(editor), { authorId: "editor", status: "DRAFT" });
   assert.deepEqual(visibleTo(admin), {});
   assert.deepEqual(editableBy(admin), {});
+});
+
+test("only admins feature articles, and only published ones", () => {
+  assert.deepEqual(STATUSES.map((status) => canFeature(admin, other(status))), [false, false, true]);
+  for (const status of STATUSES) assert.equal(canFeature(editor, own(status)), false);
 });
 
 test("only listed moves are accepted", () => {

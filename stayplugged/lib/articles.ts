@@ -40,6 +40,14 @@ export function canMove(user: User, article: { authorId: string; status: Status 
   return user.role === "ADMIN" || (!adminOnly && article.authorId === user.id);
 }
 
+/** How many stories the home page shows. */
+export const MAX_FEATURED = 6;
+
+/** Only admins choose what the home page features, and only from published articles. */
+export function canFeature(user: User, article: { status: Status }) {
+  return user.role === "ADMIN" && article.status === "PUBLISHED";
+}
+
 /** What an article still needs before it can leave draft, or null. */
 export function missingForReview(article: { summary: string; contentMd: string }) {
   if (!article.summary.trim()) return "Add a summary first.";

@@ -22,6 +22,7 @@ export default async function AdminPage() {
       id: true,
       title: true,
       status: true,
+      featured: true,
       updatedAt: true,
       section: { select: { name: true } },
       author: { select: { name: true } },
@@ -60,7 +61,7 @@ export default async function AdminPage() {
                   <Link href={`/admin/articles/${article.id}`} className="block py-4 hover:bg-foreground/5">
                     <span className="block font-medium">{article.title}</span>
                     <span className="mt-1 block text-sm text-foreground/60">
-                      {STATUS_LABEL[article.status]} · {article.section.name} · {article.author.name} · Updated{" "}
+                      {STATUS_LABEL[article.status]}{article.featured && " · On home page"} · {article.section.name} · {article.author.name} · Updated{" "}
                       {formatDateTime(article.updatedAt)}
                     </span>
                   </Link>

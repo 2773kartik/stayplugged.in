@@ -8,7 +8,8 @@
 - Article drafts in `/admin`: list, create, edit in Markdown with preview, text history and restore
 - Review: editors submit, admins send back, publish or take down; rules covered by unit tests
 - Sections: admins add and rename them at `/admin/sections`
-- Public article pages at `/articles/[slug]` with link previews; the 20 latest stories on the home page
+- Public article pages at `/articles/[slug]` with link previews, and all stories at `/articles`
+- Home page with up to six stories featured by an admin, or the newest six if none are
 - Weekly release workflow with production migrations ([details](deployment.md#releases)); not yet run
 - Lint, unit test, build and migration checks on pull requests
 
@@ -16,7 +17,7 @@
 
 - Review comments when an article is sent back (later, once there are editors who need it)
 - Tag and image management
-- Public section and tag pages, an archive beyond the latest 20 stories, preview images for shared links
+- Public section and tag pages, preview images for shared links
 - Newsletter signup, verification, unsubscribe and sending
 - Automated tests beyond the article rules
 

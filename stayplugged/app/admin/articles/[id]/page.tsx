@@ -5,10 +5,11 @@ import { notFound } from "next/navigation";
 import { prisma } from "@stayplugged/database";
 import { linkClass } from "@/components/form-styles";
 import { Markdown } from "@/components/markdown";
-import { canEdit, canMove, visibleTo } from "@/lib/articles";
+import { canEdit, canFeature, canMove, visibleTo } from "@/lib/articles";
 import { STATUS_LABEL } from "@/lib/status-label";
 import { requireUser } from "@/lib/session";
 import { ArticleForm } from "../article-form";
+import { FeatureToggle } from "../feature-toggle";
 import { StatusActions, type MoveButton } from "../status-actions";
 
 export const metadata: Metadata = {
@@ -32,6 +33,7 @@ export default async function EditArticlePage({ params }: { params: Promise<{ id
         sectionId: true,
         status: true,
         publishedAt: true,
+        featured: true,
         authorId: true,
         author: { select: { name: true } },
         section: { select: { name: true } },
@@ -42,7 +44,7 @@ export default async function EditArticlePage({ params }: { params: Promise<{ id
   ]);
   if (!article) notFound();
 
-  const { updatedAt, publishedAt, author, section, authorId, ...values } = article;
+  const { updatedAt, publishedAt, featured, author, section, authorId, ...values } = article;
   const version = updatedAt.toISOString();
   const isOwn = authorId === user.id;
   const moves: MoveButton[] = [
@@ -75,6 +77,7 @@ export default async function EditArticlePage({ params }: { params: Promise<{ id
           </>
         )}
       </p>
+      {canFeature(user, article) && <FeatureToggle id={id} featured={featured} />}
 
       {editable ? (
         <ArticleForm sections={sections} article={{ ...values, version, slugLocked: publishedAt !== null }} buttons={buttons} />

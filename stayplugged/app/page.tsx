@@ -1,15 +1,15 @@
 import Link from "next/link";
 
-import { formatDate } from "@/lib/dates";
-import { getLatestArticles } from "@/lib/published";
+import { StoryList } from "@/components/story-list";
+import { getHomeStories } from "@/lib/published";
 
 export default async function Home() {
-  const articles = await getLatestArticles(20);
+  const stories = await getHomeStories();
 
   return (
     <div className="py-12 sm:py-20">
       <section>
-        {articles.length === 0 && (
+        {stories?.length === 0 && (
           <p className="mb-6 inline-flex items-center gap-2 rounded-full border border-foreground/15 px-3 py-1 text-sm text-foreground/70">
             <span aria-hidden="true" className="h-2 w-2 rounded-full bg-orange-500" />
             Coming soon
@@ -24,25 +24,11 @@ export default async function Home() {
         </p>
       </section>
 
-      {articles.length > 0 && (
+      {stories && stories.length > 0 && (
         <section className="mt-16">
-          <h2 className="text-xl font-semibold tracking-tight">Latest stories</h2>
-          <ul className="mt-4 divide-y divide-foreground/10 border-t border-foreground/10">
-            {articles.map((article) => (
-              <li key={article.slug}>
-                <Link href={`/articles/${article.slug}`} className="group block py-6">
-                  <h3 className="text-xl font-semibold tracking-tight break-words underline-offset-4 group-hover:underline">
-                    {article.title}
-                  </h3>
-                  <p className="mt-2 leading-7 text-foreground/70">{article.summary}</p>
-                  <p className="mt-3 text-sm text-foreground/60">
-                    {article.section.name}
-                    {article.publishedAt && ` · ${formatDate(article.publishedAt)}`}
-                  </p>
-                </Link>
-              </li>
-            ))}
-          </ul>
+          <h2 className="text-xl font-semibold tracking-tight">Stories</h2>
+          <StoryList stories={stories} />
+          <Link href="/articles" className="text-sm font-medium underline underline-offset-4">All stories</Link>
         </section>
       )}
 

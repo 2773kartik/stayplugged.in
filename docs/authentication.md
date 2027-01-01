@@ -54,6 +54,7 @@ the only code that changes an existing article's status.
 | Create articles, edit own drafts | Yes | Yes |
 | See or edit someone else's draft | **No** | Yes |
 | Take down (`PUBLISHED` to `DRAFT`) | **No** | Yes |
+| Feature a published article on the home page (up to 6) | **No** | Yes |
 | Add or rename sections | **No** | Yes |
 | Change a published article (each change saves a revision) | **No** | Yes |
 
