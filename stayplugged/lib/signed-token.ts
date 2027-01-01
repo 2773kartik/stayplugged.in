@@ -8,8 +8,8 @@ function sign(purpose: string, payload: string) {
 }
 
 /** `purpose` keeps a token made for one kind of link from working in another. */
-export function createToken(purpose: string, id: string, expiresAt: Date) {
-  const payload = `${id}.${expiresAt.getTime()}`;
+export function createToken(purpose: string, id: string, expiresAt: Date | "never") {
+  const payload = `${id}.${expiresAt === "never" ? expiresAt : expiresAt.getTime()}`;
   return `${payload}.${sign(purpose, payload)}`;
 }
 
@@ -20,5 +20,5 @@ export function readToken(purpose: string, token: string, now = new Date()) {
   const expected = Buffer.from(sign(purpose, `${id}.${expires}`));
   const given = Buffer.from(signature);
   if (given.length !== expected.length || !timingSafeEqual(given, expected)) return null;
-  return Number(expires) > now.getTime() ? id : null;
+  return expires === "never" || Number(expires) > now.getTime() ? id : null;
 }

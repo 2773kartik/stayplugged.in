@@ -56,6 +56,6 @@ Tests cover article permissions, IP parsing and signed links only. Merging to `m
 - Schema, Prisma: [docs/database.md](docs/database.md)
 - Login, sessions, roles: [docs/authentication.md](docs/authentication.md)
 - CI, Azure, env vars: [docs/deployment.md](docs/deployment.md)
-- Newsletter signup: [docs/newsletter.md](docs/newsletter.md)
+- Newsletter signup and unsubscribe: [docs/newsletter.md](docs/newsletter.md)
 - AI pipelines (deferred): [docs/workflows.md](docs/workflows.md)
 - Status and open decisions: [docs/roadmap.md](docs/roadmap.md)

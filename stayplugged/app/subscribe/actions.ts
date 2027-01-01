@@ -3,6 +3,7 @@
 import { headers } from "next/headers";
 import { after } from "next/server";
 
+import type { TokenFormState } from "@/components/token-form";
 import { clientIp } from "@/lib/client-ip";
 import { confirmSubscription, parseEmail, requestSubscription, signupSiteKey } from "@/lib/newsletter";
 import { takeAttempt } from "@/lib/rate-limit";
@@ -55,9 +56,7 @@ export async function subscribe(input: SubscribeInput): Promise<SubscribeResult>
   return { ok: true };
 }
 
-export type ConfirmState = { done?: boolean; error?: string };
-
-export async function confirm(_previous: ConfirmState, formData: FormData): Promise<ConfirmState> {
+export async function confirm(_previous: TokenFormState, formData: FormData): Promise<TokenFormState> {
   return (await confirmSubscription(formData.get("token")))
     ? { done: true }
     : { error: "This link has expired or is not complete. Sign up again to get a new one." };
