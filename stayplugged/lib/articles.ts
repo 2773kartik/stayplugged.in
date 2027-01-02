@@ -49,8 +49,13 @@ export function canFeature(user: User, article: { status: Status }) {
 }
 
 /** What an article still needs before it can leave draft, or null. */
-export function missingForReview(article: { summary: string; contentMd: string }) {
+export function missingForReview(article: {
+  summary: string;
+  contentMd: string;
+  coverImage: { alt: string | null } | null;
+}) {
   if (!article.summary.trim()) return "Add a summary first.";
   if (!article.contentMd.trim()) return "Write the article first.";
+  if (article.coverImage && !article.coverImage.alt?.trim()) return "Describe the cover image first.";
   return null;
 }

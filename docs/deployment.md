@@ -64,6 +64,9 @@ missing dependencies cannot resolve from the root, and run `node server.js` ther
 | `EMAIL_FROM` | Static Web App environment variables | Sender, which must exist under MailFrom addresses in Azure |
 | `EMAIL_REPLY_TO` | Static Web App environment variables | Optional address for replies |
 | `EMAIL_TRANSPORT` | Set by `npm run dev:local` only | `console` prints emails. Never set it in production |
+| `AZURE_STORAGE_CONNECTION_STRING` | Static Web App environment variables | Saves uploaded images; from **Access keys** on the storage account |
+| `IMAGES_URL` | Static Web App environment variables | Public address of the storage account: `https://images.stayplugged.in` |
+| `IMAGE_STORAGE` | Set by `npm run dev:local` only | `local` saves images in `stayplugged/public/uploads`. Never set it in production |
 | `PRODUCTION_DATABASE_URL` | GitHub Actions secret | Migrations during a release |
 | `AZURE_STATIC_WEB_APPS_API_TOKEN_ZEALOUS_TREE_01EA78B10` | GitHub Actions secret | Deployment |
 
@@ -74,7 +77,11 @@ PostgreSQL must accept connections from the Static Web App and from GitHub-hoste
 
 ## DNS
 
-Cloudflare manages `stayplugged.in`. Record types and proxy settings are not recorded in this repo.
+Cloudflare manages `stayplugged.in`. Record types and proxy settings are not recorded in this repo, except this one:
+
+`images.stayplugged.in` is a proxied CNAME to the Azure storage account, with a Cloud Connector rule for that hostname.
+It serves the public `images` container, so keep nothing private there. Sent emails link to it, so the address must
+keep working.
 
 ## Checklist
 

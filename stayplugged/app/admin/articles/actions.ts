@@ -8,7 +8,7 @@ import { canFeature, canMove, editableBy, isMove, MAX_FEATURED, missingForReview
 import { getCurrentUser, requireUser } from "@/lib/session";
 import { SLUG_PATTERN, slugOrRandom } from "@/lib/slug";
 
-const LIMITS = { title: 200, slug: 100, summary: 500, contentMd: 200_000 };
+const LIMITS = { title: 200, slug: 100, summary: 500, contentMd: 200_000, coverAlt: 300, coverCredit: 200 };
 
 export type ArticleInput = {
   /** Absent when creating. */
@@ -20,6 +20,10 @@ export type ArticleInput = {
   summary: string;
   contentMd: string;
   sectionId: string;
+  /** Empty for no cover. */
+  coverImageId: string;
+  coverAlt: string;
+  coverCredit: string;
 };
 
 export type SaveResult =
@@ -57,6 +61,8 @@ export async function saveArticle(input: ArticleInput): Promise<SaveResult> {
   const summary = text("summary").trim();
   const contentMd = text("contentMd");
   const sectionId = text("sectionId");
+  const coverImageId = text("coverImageId") || null;
+  const cover = coverImageId ? { alt: text("coverAlt").trim(), credit: text("coverCredit").trim() || null } : null;
   let slug = text("slug").trim();
 
   if (!title) return fail("Add a title before saving.");
@@ -66,12 +72,28 @@ export async function saveArticle(input: ArticleInput): Promise<SaveResult> {
   if (slug && (slug.length > LIMITS.slug || !SLUG_PATTERN.test(slug))) {
     return fail("The web address can only use lowercase letters, numbers and single hyphens.");
   }
+  if (cover && (cover.alt.length > LIMITS.coverAlt || (cover.credit ?? "").length > LIMITS.coverCredit)) {
+    return fail("The cover image description or credit is too long.");
+  }
   const section = sectionId && (await prisma.section.findUnique({ where: { id: sectionId }, select: { id: true } }));
   if (!section) return fail("Choose a section.");
 
+  if (coverImageId) {
+    // Only an image this person uploaded, or the cover the article already has.
+    const allowed = await prisma.image.findFirst({
+      where: {
+        id: coverImageId,
+        smallUrl: { not: null },
+        OR: [{ uploadedById: user.id }, ...(id ? [{ coverFor: { some: { id, ...editableBy(user) } } }] : [])],
+      },
+      select: { id: true },
+    });
+    if (!allowed) return fail("Add the cover image again, then save.");
+  }
+
   slug ||= await freeSlug(title, id);
   const updatedAt = new Date();
-  const data = { title, slug, summary, contentMd, sectionId, updatedAt };
+  const data = { title, slug, summary, contentMd, sectionId, coverImageId, updatedAt };
 
   try {
     let savedId = id;
@@ -82,8 +104,8 @@ export async function saveArticle(input: ArticleInput): Promise<SaveResult> {
       });
       if (!current) return fail("You cannot edit this article.");
       if (current.status !== "DRAFT") {
-        const missing = missingForReview({ summary, contentMd });
-        if (missing) return fail("Only drafts can be saved without a summary and text.");
+        const missing = missingForReview({ summary, contentMd, coverImage: cover });
+        if (missing) return fail(`${missing} Only drafts can be saved without it.`);
       }
       // Also after a take-down, so shared links work again if it is republished.
       if (current.publishedAt && slug !== current.slug) {
@@ -99,22 +121,26 @@ export async function saveArticle(input: ArticleInput): Promise<SaveResult> {
         if (current.contentMd !== contentMd) {
           await tx.articleRevision.create({ data: { articleId: id, editorId: user.id, contentMd } });
         }
+        if (coverImageId && cover) await tx.image.update({ where: { id: coverImageId }, data: cover });
         return true;
       });
       if (!saved) {
         return fail("This article was changed somewhere else. Copy your text, reload the page, then add it again.");
       }
     } else {
-      const created = await prisma.article.create({
-        data: {
-          ...data,
-          status: "DRAFT",
-          authorId: user.id,
-          revisions: { create: { editorId: user.id, contentMd } },
-        },
-        select: { id: true },
+      savedId = await prisma.$transaction(async (tx) => {
+        const created = await tx.article.create({
+          data: {
+            ...data,
+            status: "DRAFT",
+            authorId: user.id,
+            revisions: { create: { editorId: user.id, contentMd } },
+          },
+          select: { id: true },
+        });
+        if (coverImageId && cover) await tx.image.update({ where: { id: coverImageId }, data: cover });
+        return created.id;
       });
-      savedId = created.id;
     }
 
     revalidatePath("/admin", "layout");
@@ -141,7 +167,7 @@ export async function changeStatus(input: StatusInput): Promise<StatusResult> {
 
   const article = await prisma.article.findFirst({
     where: { id, ...visibleTo(user) },
-    select: { authorId: true, status: true, summary: true, contentMd: true, publishedAt: true },
+    select: { authorId: true, status: true, summary: true, contentMd: true, publishedAt: true, coverImage: { select: { alt: true } } },
   });
   if (!article || !canMove(user, article, move)) {
     return { ok: false, error: "You cannot do that to this article. Reload the page to see its current status." };

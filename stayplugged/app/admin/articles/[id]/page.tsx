@@ -3,9 +3,11 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { prisma } from "@stayplugged/database";
+import { CoverImage } from "@/components/cover-image";
 import { linkClass } from "@/components/form-styles";
 import { Markdown } from "@/components/markdown";
 import { canEdit, canFeature, canMove, visibleTo } from "@/lib/articles";
+import { imagesConfigured } from "@/lib/image-storage";
 import { STATUS_LABEL } from "@/lib/status-label";
 import { requireUser } from "@/lib/session";
 import { ArticleForm } from "../article-form";
@@ -38,13 +40,14 @@ export default async function EditArticlePage({ params }: { params: Promise<{ id
         author: { select: { name: true } },
         section: { select: { name: true } },
         updatedAt: true,
+        coverImage: { select: { id: true, url: true, alt: true, credit: true, width: true, height: true } },
       },
     }),
     prisma.section.findMany({ select: { id: true, name: true }, orderBy: { sortOrder: "asc" } }),
   ]);
   if (!article) notFound();
 
-  const { updatedAt, publishedAt, featured, author, section, authorId, ...values } = article;
+  const { updatedAt, publishedAt, featured, author, section, authorId, coverImage, ...values } = article;
   const version = updatedAt.toISOString();
   const isOwn = authorId === user.id;
   const moves: MoveButton[] = [
@@ -80,7 +83,20 @@ export default async function EditArticlePage({ params }: { params: Promise<{ id
       {canFeature(user, article) && <FeatureToggle id={id} featured={featured} />}
 
       {editable ? (
-        <ArticleForm sections={sections} article={{ ...values, version, slugLocked: publishedAt !== null }} buttons={buttons} />
+        <ArticleForm
+          sections={sections}
+          article={{
+            ...values,
+            coverImageId: coverImage?.id ?? "",
+            coverUrl: coverImage?.url ?? "",
+            coverAlt: coverImage?.alt ?? "",
+            coverCredit: coverImage?.credit ?? "",
+            version,
+            slugLocked: publishedAt !== null,
+          }}
+          buttons={buttons}
+          canUpload={imagesConfigured()}
+        />
       ) : (
         <>
           <div className="mt-6 space-y-3 rounded-lg border border-foreground/15 p-4">
@@ -92,6 +108,7 @@ export default async function EditArticlePage({ params }: { params: Promise<{ id
             <StatusActions id={id} version={version} buttons={buttons} />
           </div>
           <p className="mt-8 text-lg text-foreground/70">{article.summary}</p>
+          {coverImage && <div className="mt-8"><CoverImage image={coverImage} /></div>}
           <div className="mt-8"><Markdown>{article.contentMd}</Markdown></div>
         </>
       )}

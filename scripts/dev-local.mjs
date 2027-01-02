@@ -24,6 +24,8 @@ const LOCAL_SIGNUP = {
   TURNSTILE_SITE_KEY: "1x00000000000000000000AA",
   TURNSTILE_SECRET_KEY: "1x0000000000000000000000000000000AA",
 };
+// Uploaded images go to stayplugged/public/uploads unless IMAGE_STORAGE=azure is set.
+const LOCAL_IMAGES = { IMAGE_STORAGE: process.env.IMAGE_STORAGE ?? "local" };
 const USERS = [
   { email: "admin@local.test", password: "localadmin", name: "Local Admin", role: "ADMIN" },
   { email: "editor@local.test", password: "localeditor", name: "Local Editor", role: "EDITOR" },
@@ -136,7 +138,7 @@ try {
   const port = portFlag > 0 ? process.argv[portFlag + 1] : 3000;
   app = spawn(process.execPath, [nextCli, "dev", ...process.argv.slice(2)], {
     cwd: appDir,
-    env: { ...env, AUTH_SECRET: LOCAL_AUTH_SECRET, SITE_URL: `http://localhost:${port}`, ...LOCAL_SIGNUP },
+    env: { ...env, AUTH_SECRET: LOCAL_AUTH_SECRET, SITE_URL: `http://localhost:${port}`, ...LOCAL_SIGNUP, ...LOCAL_IMAGES },
     stdio: "inherit",
   });
   app.on("exit", (code) => shutdown(code ?? 0));

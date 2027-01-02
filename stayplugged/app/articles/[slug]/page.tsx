@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
+import { CoverImage } from "@/components/cover-image";
 import { Markdown } from "@/components/markdown";
 import { formatDate } from "@/lib/dates";
 import { getPublishedArticle } from "@/lib/published";
@@ -13,6 +14,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!article) notFound();
 
   const url = `/articles/${article.slug}`;
+  const cover = article.coverImage;
+  const images = cover ? [{ url: cover.url, width: cover.width, height: cover.height, alt: cover.alt ?? "" }] : undefined;
   return {
     title: `${article.title} | StayPlugged.in`,
     description: article.summary,
@@ -26,8 +29,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       publishedTime: article.publishedAt?.toISOString(),
       authors: [article.author.name],
       section: article.section.name,
+      images,
     },
-    twitter: { card: "summary", title: article.title, description: article.summary },
+    twitter: { card: cover ? "summary_large_image" : "summary", title: article.title, description: article.summary, images },
   };
 }
 
@@ -52,6 +56,7 @@ export default async function ArticlePage({ params }: Props) {
           </>
         )}
       </p>
+      {article.coverImage && <div className="mt-8"><CoverImage image={article.coverImage} /></div>}
       <div className="mt-8 text-lg">
         <Markdown>{article.contentMd}</Markdown>
       </div>

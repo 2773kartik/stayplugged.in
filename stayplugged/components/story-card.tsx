@@ -25,9 +25,13 @@ export function StoryCard({ story }: { story: StorySummary }) {
       href={`/articles/${story.slug}`}
       className="group flex h-full flex-col overflow-hidden rounded-xl border border-foreground/10 outline-none transition-colors hover:border-foreground/30 focus-visible:ring-2 focus-visible:ring-orange-500"
     >
-      {/* Stands in for the cover image until articles have one. */}
-      <div className={`flex aspect-video items-end bg-linear-to-br p-3 ${colourFor(story.section.name)}`}>
-        <span className="max-w-full truncate rounded-full bg-background/85 px-2.5 py-1 text-xs font-medium">
+      {/* The colour shows when there is no cover, and while one loads. */}
+      <div className={`relative flex aspect-video items-end bg-linear-to-br p-3 ${colourFor(story.section.name)}`}>
+        {story.coverImage?.smallUrl && (
+          // eslint-disable-next-line @next/next/no-img-element -- already resized before upload
+          <img src={story.coverImage.smallUrl} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
+        )}
+        <span className="relative max-w-full truncate rounded-full bg-background/85 px-2.5 py-1 text-xs font-medium">
           {story.section.name}
         </span>
       </div>

@@ -12,6 +12,21 @@ export function format(text: string, start: number, end: number, kind: Format): 
   return start === end ? emphasisAtCursor(text, start, kind) : emphasis(text, start, end, kind);
 }
 
+/** Adds an image on its own line after the selection. The credit is stored as the Markdown title. */
+export function insertImage(text: string, at: number, image: { url: string; alt: string; credit: string }): Edit {
+  const plain = (value: string) => value.replace(/\s+/g, " ").trim();
+  const alt = plain(image.alt).replace(/[\\[\]]/g, "\\$&");
+  const credit = plain(image.credit).replace(/[\\"]/g, "\\$&");
+  const markdown = `![${alt}](${image.url}${credit && ` "${credit}"`})`;
+
+  const before = text.slice(0, at);
+  const after = text.slice(at);
+  const above = !before.trim() || before.endsWith("\n\n") ? "" : before.endsWith("\n") ? "\n" : "\n\n";
+  const below = after.startsWith("\n\n") ? "" : after.startsWith("\n") ? "\n" : "\n\n";
+  const added = above + markdown + below;
+  return { from: at, to: at, text: added, start: at + added.length, end: at + added.length };
+}
+
 const PREFIX = /^\s*(?:#{1,6}\s+|[-*+]\s+|\d+[.)]\s+|>\s?)*/;
 
 /** Start of the first line touched and end of the last. A selection ending just after a line break stops before it. */

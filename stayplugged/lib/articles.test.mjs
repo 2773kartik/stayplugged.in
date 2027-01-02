@@ -61,7 +61,9 @@ test("only listed moves are accepted", () => {
 });
 
 test("review needs a summary and text", () => {
-  assert.equal(missingForReview({ summary: "s", contentMd: "c" }), null);
+  assert.equal(missingForReview({ summary: "s", contentMd: "c", coverImage: null }), null);
+  assert.equal(missingForReview({ summary: "s", contentMd: "c", coverImage: { alt: "A kite" } }), null);
+  assert.ok(missingForReview({ summary: "s", contentMd: "c", coverImage: { alt: " " } }));
   assert.ok(missingForReview({ summary: " ", contentMd: "c" }));
   assert.ok(missingForReview({ summary: "s", contentMd: "\n" }));
 });

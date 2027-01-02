@@ -29,6 +29,10 @@ built, they are intended to coordinate through database state, so no queue or se
 - **Markdown is the stored article format** (`contentMd`). There is no rendered-HTML column.
   `components/markdown.tsx` renders it with `react-markdown`, which shows raw HTML as text instead of rendering it.
   The editor's formatting buttons insert Markdown; their rules are in `lib/markdown-edit.ts`.
+- **Images are prepared in the browser** (`lib/image-resize.ts`): covers are cropped to 16:9, and everything is shrunk and
+  re-encoded, which drops details such as location. `POST /admin/images` checks the file's own bytes and stores it in
+  Azure Blob Storage. Image addresses are public, even for drafts, but cannot be guessed or listed.
+- **Images are never deleted**, because sent emails and old versions of an article may still show them.
 - **The home page reads its stories on every visit.** At most six small records, so a cache is not worth the delay it adds.
   If the database is unreachable, the page loads without stories.
 
