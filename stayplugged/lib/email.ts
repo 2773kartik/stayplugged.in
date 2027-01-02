@@ -2,7 +2,7 @@ import "server-only";
 
 import { sendWithAzure } from "./azure-email";
 
-export type Email = { to: string; subject: string; text: string; html: string; headers?: Record<string, string> };
+export type Email = { to: string; subject: string; text: string; html: string; headers?: Record<string, string>; messageId: string };
 
 const printOnly = () => process.env.EMAIL_TRANSPORT === "console";
 

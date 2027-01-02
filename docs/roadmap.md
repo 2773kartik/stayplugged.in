@@ -3,7 +3,7 @@
 ## Built
 
 - npm workspace with the app and shared database package
-- Prisma schema and nine migrations
+- Prisma schema and ten migrations
 - Auth.js credentials login, JWT session with role, login page, sign out, login rate limits
 - Article drafts in `/admin`: list, create, edit in Markdown with formatting buttons and preview, text history and restore
 - Review: editors submit, admins send back, publish or take down; rules covered by unit tests
@@ -16,6 +16,8 @@
 - Unsubscribe page and one-click unsubscribe for mail apps, linked from every issue
 - Newsletter issues: admins write them, choose stories as summaries or in full, preview them, email themselves a test,
   and send them in batches with progress, pause and retries ([details](newsletter.md#issues))
+- Delivery reports from Azure for every email; readers whose address bounces are taken off the list
+  ([setup](newsletter.md#delivery-reports))
 - Home page with up to six stories featured by an admin, or the newest six if none are
 - Story cards: a sideways row on the home page (stacked on phones), a grid at `/articles`, with the cover image or a colour for the section
 - Image uploads: a cropped cover and images in the text, with descriptions and credits; hidden in production until the
@@ -28,7 +30,6 @@
 - Review comments when an article is sent back (later, once there are editors who need it)
 - Tag management, and a page to browse or reuse uploaded images
 - Public section and tag pages
-- Delivery and bounce tracking
 - Automated tests beyond the article rules
 
 ## Possible later
@@ -40,7 +41,7 @@
 ## Next tasks
 
 1. Add the settings in [newsletter.md](newsletter.md#turning-it-on) to turn on newsletter signup.
-2. Delivery and bounce reports from Azure, before the first large send.
+2. Turn on [delivery reports](newsletter.md#delivery-reports) in Azure, before the first large send.
 
 ## Decisions needed
 

@@ -9,14 +9,14 @@ PostgreSQL through Prisma 7. Schema: `database/prisma/schema.prisma`. IDs are `c
 | `User` | Admin/editor accounts | Unique `email`; `role`; `passwordHash` |
 | `RateLimitHit` | Counted attempts, for login and signup limits | Hashed `key`; rows are deleted after `expiresAt` |
 | `Subscriber` | Newsletter recipients; send only to `SUBSCRIBED` | `status`, `source`, `verifiedAt`, `unsubscribedAt` |
-| `EmailLog` | Every email sent or refused, kept 90 days | `kind`, `error` (null if accepted), `subscriberId` |
+| `EmailLog` | Every email sent or refused, kept 90 days | `kind`, `error` (null if accepted), `messageId`, `report`, `subscriberId` |
 | `Section` | Content category | Unique `slug`; `sortOrder` |
 | `Tag` / `ArticleTag` | Tags, many-to-many | Join rows cascade on delete |
 | `Image` | Every uploaded image | `Article.coverImage` uses `alt`, `credit` and `smallUrl`. Images inside the text keep their description and credit in the Markdown |
 | `Article` | Content | Requires author and section; indexed on `status`, `publishedAt`, `sectionId` |
 | `ArticleRevision` | `contentMd` history with editor | A full copy per text change; title and summary are not kept. Cascades with article |
 | `NewsletterIssue` / `NewsletterArticle` | Issue and its ordered articles | `introMd`; `displayOrder` and `format` for each article; join cascades |
-| `NewsletterDelivery` | One reader of an issue being sent | Unique per issue and reader; `status`, `attempts`, `retryAt`, `error`; cascades with both |
+| `NewsletterDelivery` | One reader of an issue being sent | Unique per issue and reader; `status`, `attempts`, `retryAt`, `error`, `messageId`, `report`; cascades with both |
 | `NewsletterBatch` | Results of each batch of an issue | Cascades with the issue |
 | `Source` | Discovery source | Optional `rssUrl`; `active` |
 | `DiscoveredArticle` | Candidate item | Unique `hash` for deduplication; optional link to resulting `Article` |
@@ -24,7 +24,8 @@ PostgreSQL through Prisma 7. Schema: `database/prisma/schema.prisma`. IDs are `c
 
 Enums: `Role` (ADMIN, EDITOR), `SubscriberStatus` (PENDING, SUBSCRIBED, UNSUBSCRIBED, BOUNCED), `SubscriberSource`
 (WEBSITE, REFERRAL, SOCIALS, OTHER), `ArticleStatus` (DRAFT, REVIEW, PUBLISHED), `NewsletterStatus` (DRAFT,
-SCHEDULED, SENT, SENDING), `DeliveryStatus` (QUEUED, SENDING, SENT, FAILED, UNSURE, SKIPPED), `EmailKind`
+SCHEDULED, SENT, SENDING), `DeliveryStatus` (QUEUED, SENDING, SENT, FAILED, UNSURE, SKIPPED), `DeliveryReport`
+(DELIVERED, BOUNCED, SUPPRESSED, SPAM, FAILED), `EmailKind`
 (CONFIRMATION, TEST, ISSUE), `StoryFormat` (SUMMARY, FULL), `DiscoveryStatus` (NEW, REVIEWED, REJECTED, PUBLISHED).
 
 Status fields, except in `NewsletterDelivery`, have no defaults; callers must set them.

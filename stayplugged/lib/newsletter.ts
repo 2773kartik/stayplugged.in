@@ -1,5 +1,7 @@
 import "server-only";
 
+import { randomUUID } from "node:crypto";
+
 import { type EmailKind, type Prisma, prisma } from "@stayplugged/database";
 import { type Email, emailConfigured, sendEmail } from "./email";
 import { takeEmailSlot } from "./email-limits";
@@ -29,22 +31,25 @@ export function parseEmail(value: unknown) {
 }
 
 /** Sends an email and records the result for the admin page. Throws if the provider refuses it. */
-export async function sendLogged(subscriberId: string | null, kind: EmailKind, email: Email) {
-  let failure: unknown;
+export async function sendLogged(
+  subscriberId: string | null,
+  kind: EmailKind,
+  { messageId = randomUUID(), ...email }: Omit<Email, "messageId"> & { messageId?: string },
+) {
+  // Losing a record must not change whether the email goes out.
+  const record = (change: Promise<unknown>) => change.catch((error) => console.error("Could not record an email", error));
+  // Recorded first, so a delivery report always finds it.
+  await record(prisma.emailLog.create({ data: { subscriberId, kind, messageId } }));
   try {
-    await sendEmail(email);
-  } catch (error) {
-    failure = error;
+    await sendEmail({ ...email, messageId });
+  } catch (failure) {
+    const error = String(failure instanceof Error ? failure.message : failure).slice(0, 500);
+    // Unless a report already said that it went out.
+    await record(prisma.emailLog.updateMany({ where: { messageId, report: null }, data: { error } }));
+    throw failure;
+  } finally {
+    await record(prisma.emailLog.deleteMany({ where: { createdAt: { lt: new Date(Date.now() - LOG_DAYS * DAY) } } }));
   }
-  try {
-    const error = failure ? String(failure instanceof Error ? failure.message : failure).slice(0, 500) : null;
-    await prisma.emailLog.create({ data: { subscriberId, kind, error } });
-    await prisma.emailLog.deleteMany({ where: { createdAt: { lt: new Date(Date.now() - LOG_DAYS * DAY) } } });
-  } catch (error) {
-    // The email has already gone or failed; losing its record must not change that.
-    console.error("Could not record an email", error);
-  }
-  if (failure) throw failure;
 }
 
 const waiting = { confirmationDueAt: { not: null }, status: { in: ["PENDING", "UNSUBSCRIBED"] } } satisfies Prisma.SubscriberWhereInput;

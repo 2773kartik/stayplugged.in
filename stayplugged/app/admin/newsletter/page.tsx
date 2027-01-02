@@ -4,6 +4,7 @@ import Link from "next/link";
 import { prisma } from "@stayplugged/database";
 import { linkClass, primaryButtonClass } from "@/components/form-styles";
 import { formatDateTime } from "@/lib/dates";
+import { REPORT_LABEL } from "@/lib/delivery-reports";
 import { getNewsletterStats } from "@/lib/newsletter-stats";
 import { requireAdmin } from "@/lib/session";
 import { SendWaiting } from "./send-waiting";
@@ -33,7 +34,7 @@ function Numbers({ heading, items }: { heading: string; items: [label: string, v
 
 export default async function NewsletterPage() {
   await requireAdmin();
-  const [{ readers, emails, failures, waiting }, issues] = await Promise.all([
+  const [{ readers, emails, failures, waiting, lastReportAt }, issues] = await Promise.all([
     getNewsletterStats(),
     prisma.newsletterIssue.findMany({
       select: {
@@ -95,16 +96,21 @@ export default async function NewsletterPage() {
         items={[
           ["Sent in the last hour", emails.sentLastHour],
           ["Sent in the last 30 days", emails.sent30Days],
-          ["Failed in the last 30 days", emails.failed30Days],
+          ["Delivered in the last 30 days", emails.delivered30Days],
+          ["Not delivered in the last 30 days", emails.undelivered30Days],
+          ["Could not be sent in the last 30 days", emails.failed30Days],
         ]}
       />
+      <p className="mt-3 text-sm text-foreground/60">
+        {lastReportAt ? `Last delivery report: ${formatDateTime(lastReportAt)}.` : "No delivery reports received yet."}
+      </p>
       <SendWaiting waiting={waiting} />
 
       <section className="mt-8">
         <h2 className="font-medium">Latest failures</h2>
         <p className="mt-1 text-sm text-foreground/60">
-          Emails that could not be handed to the email provider. One that was accepted can still bounce later, which is
-          not shown here yet.
+          Emails that could not be sent, or that were sent and did not arrive. Readers whose address does not work are
+          taken off the list.
         </p>
         {failures.length > 0 ? (
           <ul className="mt-3 divide-y divide-foreground/10 border-y border-foreground/10">
@@ -114,7 +120,7 @@ export default async function NewsletterPage() {
                   <span className="font-medium break-all">{failure.subscriber?.email ?? (failure.kind === "TEST" ? "Test email" : "Deleted signup")}</span>{" "}
                   <span className="text-foreground/60">{KIND_LABEL[failure.kind]} · {formatDateTime(failure.createdAt)}</span>
                 </p>
-                <p className="mt-1 break-words text-foreground/70">{failure.error}</p>
+                <p className="mt-1 break-words text-foreground/70">{failure.error ?? [failure.report && REPORT_LABEL[failure.report], failure.reportDetail].filter(Boolean).join(". ")}</p>
               </li>
             ))}
           </ul>

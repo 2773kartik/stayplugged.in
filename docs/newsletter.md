@@ -5,7 +5,7 @@ The form on the home page appears only when `TURNSTILE_SITE_KEY`, `TURNSTILE_SEC
 
 Emails go through Azure Communication Services from `news.stayplugged.in`, in `stayplugged/lib/azure-email.ts`. Microsoft
 retires that service on 30 September 2028, so replace the provider in `stayplugged/lib/email.ts` before then. Azure
-accepting an email does not mean it was delivered; bounces are not recorded yet.
+accepting an email does not mean it was delivered; see [Delivery reports](#delivery-reports).
 
 ## Flow
 
@@ -35,7 +35,7 @@ The last four are in `stayplugged/lib/email-rates.ts`. Raise them there if Micro
 ## Admin page
 
 `/admin/newsletter` (admins only) shows reader counts, emails sent and the latest failures. Every email adds an `EmailLog`
-row, kept for 90 days. A failure there means Azure refused the email. Bounces after that are not recorded yet.
+row, kept for 90 days. `error` means that it could not be sent; `report` is what happened after Azure accepted it.
 
 Confirmation emails over the limit, or refused by Azure, wait in `Subscriber.confirmationDueAt`. An admin sends them with
 **Send now**, up to 25 a click and within the same limits. Nothing sends them automatically. At most 1,000 can wait; after
@@ -71,7 +71,33 @@ email someone twice. What happens when an email is not accepted (`stayplugged/li
 | Wrong key, sender or address of the service | The reader stays queued; sending stops and shows why |
 | Three emails in a row fail | Sending stops and shows why |
 
-Readers who unsubscribe before their turn are skipped.
+Readers who unsubscribe or bounce before their turn are skipped.
+
+## Delivery reports
+
+After accepting an email, Azure reports what happened to it through Event Grid, which posts to `/api/email-reports`. The
+address ends in `?key=`, which must match `EMAIL_REPORTS_KEY`. We choose each email's ID before sending it
+(`messageId`), so a report can be matched to its `EmailLog` and `NewsletterDelivery` rows. Reports can arrive twice or out
+of order; only a newer one replaces an older one.
+
+| Azure says | Saved as | Effect on the reader |
+| --- | --- | --- |
+| Delivered, Expanded | `DELIVERED` | None |
+| Bounced | `BOUNCED` | Becomes `BOUNCED` and gets no more emails |
+| Suppressed | `SUPPRESSED` | None; Azure did not try, because the address bounced before |
+| FilteredSpam, Quarantined | `SPAM` | None |
+| Failed | `FAILED` | None |
+
+A report also settles an `UNSURE` email as sent. "Delivered" means that the reader's mail server took it, not that it
+reached the inbox. Nothing brings back a `BOUNCED` reader, not even signing up again; change `Subscriber.status` by hand.
+
+To turn it on, release the code first, because Azure checks the address when you save it:
+
+1. Set `EMAIL_REPORTS_KEY` on the Azure Static Web App to a new random value of at least 32 letters and digits.
+2. In the Azure portal, open **Subscriptions > your subscription > Resource providers** and register `Microsoft.EventGrid`.
+3. Open the Communication Services resource, then **Events > Add Event Subscription**. Choose only **Email Delivery Report
+   Received**, endpoint type **Web Hook**, and the endpoint `https://stayplugged.in/api/email-reports?key=<the value>`.
+4. Send yourself a test from an issue. Within a few minutes `/admin/newsletter` shows the time of the last report.
 
 ## Unsubscribing
 
