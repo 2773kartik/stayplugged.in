@@ -36,6 +36,19 @@ Confirmation emails over the limit, or refused by Azure, wait in `Subscriber.con
 **Send now**, up to 25 a click and within the same limits. Nothing sends them automatically. At most 1,000 can wait; after
 that, new signups are asked to try again. Signups left waiting for 7 days are deleted like other unconfirmed ones.
 
+## Issues
+
+Admins write issues at `/admin/newsletter/new`: subject, inbox preview, a Markdown introduction, and up to 20 published
+stories in any order and from any sections. Each story is included as its summary with a "Read more" link, or in full.
+**Issues cannot be sent to readers yet.**
+
+- `stayplugged/lib/issue-email.ts` turns the Markdown into an HTML email with inline styles, and a plain-text version.
+- The preview and its size show the saved draft. Gmail is reported to cut emails off after about 102 KB of HTML, so the
+  page warns from 80 KB. Images do not count, because they are links.
+- Stories are read when the email is made, so later edits show up. One that is taken down is left out, and has to be
+  removed before the issue can be saved again.
+- **Send me a test** emails the saved draft to the signed-in admin, up to 10 an hour. Its unsubscribe link has no reader.
+
 ## Unsubscribing
 
 Every issue must include both parts of `unsubscribeLinks(subscriberId)` from `stayplugged/lib/newsletter.ts`:
@@ -43,8 +56,8 @@ Every issue must include both parts of `unsubscribeLinks(subscriberId)` from `st
 - `link`, in the email text. It opens `/unsubscribe`, where a button confirms.
 - `headers`, for the Unsubscribe button in mail apps, which sends a POST to `/unsubscribe/one-click`.
 
-Both set `UNSUBSCRIBED` and `unsubscribedAt`, need no login and never expire. Nothing sends issues yet, so no email
-contains them so far. Signing up and confirming again resubscribes.
+Both set `UNSUBSCRIBED` and `unsubscribedAt`, need no login and never expire. Nothing sends issues to readers yet, so no
+reader has these links so far. Signing up and confirming again resubscribes.
 
 ## Turning it on
 

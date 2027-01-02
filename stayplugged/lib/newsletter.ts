@@ -1,6 +1,6 @@
 import "server-only";
 
-import { type Prisma, prisma } from "@stayplugged/database";
+import { type EmailKind, type Prisma, prisma } from "@stayplugged/database";
 import { type Email, emailConfigured, sendEmail } from "./email";
 import { takeAttempt } from "./rate-limit";
 import { createToken, readToken } from "./signed-token";
@@ -12,7 +12,7 @@ const LOG_DAYS = 90;
 const PURPOSE = "newsletter-confirm";
 const UNSUBSCRIBE = "newsletter-unsubscribe";
 
-function siteUrl() {
+export function siteUrl() {
   return process.env.SITE_URL ?? "https://stayplugged.in";
 }
 
@@ -30,7 +30,7 @@ export function parseEmail(value: unknown) {
 }
 
 /** Sends an email and records the result for the admin page. Throws if the provider refuses it. */
-async function sendLogged(subscriberId: string, kind: "CONFIRMATION", email: Email) {
+export async function sendLogged(subscriberId: string | null, kind: EmailKind, email: Email) {
   let failure: unknown;
   try {
     await sendEmail(email);

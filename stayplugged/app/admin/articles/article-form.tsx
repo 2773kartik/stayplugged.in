@@ -1,11 +1,12 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useState, useTransition } from "react";
+import { useState, useTransition } from "react";
 
 import { inputClass, primaryButtonClass } from "@/components/form-styles";
 import { Markdown } from "@/components/markdown";
 import { MarkdownEditor } from "@/components/markdown-editor";
+import { useUnsavedWarning } from "@/components/use-unsaved-warning";
 import { cn } from "@/lib/utils";
 import { saveArticle } from "./actions";
 import { CoverField, NO_COVER, type Cover } from "./cover-field";
@@ -59,25 +60,7 @@ export function ArticleForm({
 
   const dirty = (Object.keys(values) as (keyof Values)[]).some((key) => values[key] !== saved[key]);
 
-  // Warn before losing unsaved text, on tab close and on in-app links.
-  useEffect(() => {
-    if (!dirty) return;
-    const onUnload = (event: BeforeUnloadEvent) => event.preventDefault();
-    const onClick = (event: MouseEvent) => {
-      const link = event.target instanceof Element && event.target.closest("a[href]");
-      if (!link || link.getAttribute("target") === "_blank" || event.ctrlKey || event.metaKey) return;
-      if (!window.confirm("You have unsaved changes. Leave without saving?")) {
-        event.preventDefault();
-        event.stopPropagation();
-      }
-    };
-    window.addEventListener("beforeunload", onUnload);
-    document.addEventListener("click", onClick, true);
-    return () => {
-      window.removeEventListener("beforeunload", onUnload);
-      document.removeEventListener("click", onClick, true);
-    };
-  }, [dirty]);
+  useUnsavedWarning(dirty);
 
   const field = (key: keyof Values) => ({
     id: key,

@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
-import { linkClass } from "@/components/form-styles";
+import { prisma } from "@stayplugged/database";
+import { linkClass, primaryButtonClass } from "@/components/form-styles";
 import { formatDateTime } from "@/lib/dates";
 import { getNewsletterStats } from "@/lib/newsletter-stats";
 import { requireAdmin } from "@/lib/session";
@@ -30,12 +31,43 @@ function Numbers({ heading, items }: { heading: string; items: [label: string, v
 
 export default async function NewsletterPage() {
   await requireAdmin();
-  const { readers, emails, failures, waiting } = await getNewsletterStats();
+  const [{ readers, emails, failures, waiting }, issues] = await Promise.all([
+    getNewsletterStats(),
+    prisma.newsletterIssue.findMany({
+      select: { id: true, subject: true, updatedAt: true, _count: { select: { articles: true } } },
+      orderBy: { updatedAt: "desc" },
+      take: 50,
+    }),
+  ]);
 
   return (
     <div className="py-6 sm:py-8">
       <Link href="/admin" className={linkClass}>All articles</Link>
-      <h1 className="mt-3 text-3xl font-semibold tracking-tight">Newsletter</h1>
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-4">
+        <h1 className="text-3xl font-semibold tracking-tight">Newsletter</h1>
+        <Link href="/admin/newsletter/new" className={primaryButtonClass}>New issue</Link>
+      </div>
+
+      <section className="mt-8">
+        <h2 className="font-medium">Issues</h2>
+        {issues.length > 0 ? (
+          <ul className="mt-3 divide-y divide-foreground/10 border-y border-foreground/10">
+            {issues.map((issue) => (
+              <li key={issue.id}>
+                <Link href={`/admin/newsletter/${issue.id}`} className="block py-4 hover:bg-foreground/5">
+                  <span className="block font-medium break-words">{issue.subject}</span>
+                  <span className="mt-1 block text-sm text-foreground/60">
+                    Draft · {issue._count.articles} {issue._count.articles === 1 ? "story" : "stories"} · Updated{" "}
+                    {formatDateTime(issue.updatedAt)}
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="mt-3 text-sm text-foreground/70">No issues yet.</p>
+        )}
+      </section>
 
       <Numbers
         heading="Readers"
@@ -69,8 +101,8 @@ export default async function NewsletterPage() {
             {failures.map((failure) => (
               <li key={failure.id} className="py-3 text-sm">
                 <p>
-                  <span className="font-medium break-all">{failure.subscriber?.email ?? "Deleted signup"}</span>{" "}
-                  <span className="text-foreground/60">Confirmation · {formatDateTime(failure.createdAt)}</span>
+                  <span className="font-medium break-all">{failure.subscriber?.email ?? (failure.kind === "TEST" ? "Test email" : "Deleted signup")}</span>{" "}
+                  <span className="text-foreground/60">{failure.kind === "TEST" ? "Issue test" : "Confirmation"} · {formatDateTime(failure.createdAt)}</span>
                 </p>
                 <p className="mt-1 break-words text-foreground/70">{failure.error}</p>
               </li>
