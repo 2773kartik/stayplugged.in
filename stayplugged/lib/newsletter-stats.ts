@@ -22,7 +22,7 @@ export async function getNewsletterStats() {
     prisma.emailLog.count({ where: failed }),
     prisma.emailLog.findMany({
       where: failed,
-      select: { id: true, error: true, createdAt: true, subscriber: { select: { email: true } } },
+      select: { id: true, kind: true, error: true, createdAt: true, subscriber: { select: { email: true } } },
       orderBy: { createdAt: "desc" },
       take: 50,
     }),

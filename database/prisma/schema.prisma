@@ -31,6 +31,13 @@ enum SubscriberSource {
 
 enum EmailKind {
   CONFIRMATION
+  TEST
+}
+
+// How much of a story goes in the email.
+enum StoryFormat {
+  SUMMARY
+  FULL
 }
 
 enum ArticleStatus {
@@ -250,6 +257,7 @@ model NewsletterIssue {
 
   subject      String
   previewText  String?
+  introMd      String              @default("") @db.Text
 
   status       NewsletterStatus
 
@@ -275,6 +283,7 @@ model NewsletterArticle {
   articleId    String
 
   displayOrder Int
+  format       StoryFormat     @default(SUMMARY)
 
   newsletter   NewsletterIssue @relation(fields: [newsletterId], references: [id], onDelete: Cascade)
   article      Article          @relation(fields: [articleId], references: [id], onDelete: Cascade)
