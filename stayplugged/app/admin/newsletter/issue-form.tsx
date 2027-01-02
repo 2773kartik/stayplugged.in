@@ -8,6 +8,8 @@ import { MarkdownEditor } from "@/components/markdown-editor";
 import { useUnsavedWarning } from "@/components/use-unsaved-warning";
 import { cn } from "@/lib/utils";
 import { deleteIssue, saveIssue, sendTest } from "./issue-actions";
+import { startSending } from "./send-actions";
+import { AUTO_START, sendingTime } from "./sending";
 import { StoryList, type ChosenStory, type Story } from "./story-list";
 
 type Values = { subject: string; previewText: string; introMd: string; stories: ChosenStory[] };
@@ -20,6 +22,7 @@ export function IssueForm({
   issue,
   canUpload,
   canTest = false,
+  send,
 }: {
   available: Story[];
   issue?: Values & { id: string; version: string };
@@ -27,6 +30,8 @@ export function IssueForm({
   canUpload: boolean;
   /** False until email is set up. */
   canTest?: boolean;
+  /** Missing until email is set up. `hash` identifies the saved email in the preview. */
+  send?: { hash: string; readers: number };
 }) {
   const router = useRouter();
   const [values, setValues] = useState<Values>(() =>
@@ -87,6 +92,26 @@ export function IssueForm({
     }, "Could not send the test. Please try again.");
   }
 
+  function start(id: string, { hash, readers }: { hash: string; readers: number }) {
+    const people = `${readers.toLocaleString("en-IN")} ${readers === 1 ? "reader" : "readers"}`;
+    if (
+      !window.confirm(
+        `Send “${saved.subject}” to ${people}? This cannot be undone, and the issue cannot be changed afterwards.\n\nIt takes ${sendingTime(readers)}. Keep the page open until it is done.`,
+      )
+    ) {
+      return;
+    }
+    run(async () => {
+      // The page changes to the sending view, which starts by itself only this once.
+      sessionStorage.setItem(AUTO_START, id);
+      const { error } = await startSending(id, hash);
+      if (error) {
+        sessionStorage.removeItem(AUTO_START);
+        setResult({ error });
+      }
+    }, "Could not start sending. Reload the page to check before trying again.");
+  }
+
   return (
     <>
       <form onSubmit={save} className="mt-8 space-y-6">
@@ -117,6 +142,16 @@ export function IssueForm({
           {issue && canTest && (
             <button type="button" disabled={pending || dirty} onClick={() => test(issue.id)} className={secondaryButtonClass}>
               Send me a test
+            </button>
+          )}
+          {issue && send && (
+            <button
+              type="button"
+              disabled={pending || dirty || send.readers === 0 || values.stories.length === 0}
+              onClick={() => start(issue.id, send)}
+              className={secondaryButtonClass}
+            >
+              Send to {send.readers.toLocaleString("en-IN")} {send.readers === 1 ? "reader" : "readers"}...
             </button>
           )}
           <p aria-live="polite" className={cn("text-sm", result.error ? "text-red-700 dark:text-red-300" : "text-foreground/60")}>

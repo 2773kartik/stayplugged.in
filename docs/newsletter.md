@@ -25,7 +25,12 @@ older than 7 days are deleted at the next signup.
 | --- | --- |
 | Signups from one IP address | 20 an hour; mobile networks share addresses |
 | Confirmation emails to one address | 1 every 15 minutes |
-| Confirmation emails in total | 25 a minute and 60 an hour, under Azure's defaults of 30 and 100 |
+| Confirmation emails in total | 25 a minute and 60 an hour |
+| Issue emails | 20 a minute and 70 an hour |
+| Test emails | 10 an hour |
+| All emails together | 28 a minute and 95 an hour, under Azure's defaults of 30 and 100 |
+
+The last four are in `stayplugged/lib/email-rates.ts`. Raise them there if Microsoft raises the limit on the account.
 
 ## Admin page
 
@@ -40,7 +45,6 @@ that, new signups are asked to try again. Signups left waiting for 7 days are de
 
 Admins write issues at `/admin/newsletter/new`: subject, inbox preview, a Markdown introduction, and up to 20 published
 stories in any order and from any sections. Each story is included as its summary with a "Read more" link, or in full.
-**Issues cannot be sent to readers yet.**
 
 - `stayplugged/lib/issue-email.ts` turns the Markdown into an HTML email with inline styles, and a plain-text version.
 - The preview and its size show the saved draft. Gmail is reported to cut emails off after about 102 KB of HTML, so the
@@ -49,6 +53,26 @@ stories in any order and from any sections. Each story is included as its summar
   removed before the issue can be saved again.
 - **Send me a test** emails the saved draft to the signed-in admin, up to 10 an hour. Its unsubscribe link has no reader.
 
+### Sending
+
+**Send to readers** fixes the email and the list of `SUBSCRIBED` readers, then the issue's page sends it in batches of
+up to 10. Nothing runs in the background: closing the page pauses, and **Continue** carries on. The page sends the
+fingerprint of the preview it showed, so an issue or story that changed meanwhile is not sent unseen.
+
+Each reader has a `NewsletterDelivery` row, which a batch claims before emailing them. Two open tabs therefore never
+email someone twice. What happens when an email is not accepted (`stayplugged/lib/send-outcome.ts`):
+
+| Problem | Result |
+| --- | --- |
+| Azure is busy or could not be reached | Tried again after 1 and 2 minutes, then `FAILED` |
+| Azure refuses this email | `FAILED`; **Retry failed** queues it again |
+| The connection broke, or a batch was cut off | `UNSURE`; only sent again if an admin chooses to, as it may arrive twice |
+| Azure's limit is reached | The reader stays queued; sending waits 10 minutes |
+| Wrong key, sender or address of the service | The reader stays queued; sending stops and shows why |
+| Three emails in a row fail | Sending stops and shows why |
+
+Readers who unsubscribe before their turn are skipped.
+
 ## Unsubscribing
 
 Every issue must include both parts of `unsubscribeLinks(subscriberId)` from `stayplugged/lib/newsletter.ts`:
@@ -56,8 +80,7 @@ Every issue must include both parts of `unsubscribeLinks(subscriberId)` from `st
 - `link`, in the email text. It opens `/unsubscribe`, where a button confirms.
 - `headers`, for the Unsubscribe button in mail apps, which sends a POST to `/unsubscribe/one-click`.
 
-Both set `UNSUBSCRIBED` and `unsubscribedAt`, need no login and never expire. Nothing sends issues to readers yet, so no
-reader has these links so far. Signing up and confirming again resubscribes.
+Both set `UNSUBSCRIBED` and `unsubscribedAt`, need no login and never expire. Signing up and confirming again resubscribes.
 
 ## Turning it on
 

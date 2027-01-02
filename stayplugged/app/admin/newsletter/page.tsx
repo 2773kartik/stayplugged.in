@@ -13,6 +13,8 @@ export const metadata: Metadata = {
   robots: { index: false },
 };
 
+const KIND_LABEL = { CONFIRMATION: "Confirmation", TEST: "Issue test", ISSUE: "Issue" };
+
 function Numbers({ heading, items }: { heading: string; items: [label: string, value: number][] }) {
   return (
     <section className="mt-8">
@@ -34,7 +36,14 @@ export default async function NewsletterPage() {
   const [{ readers, emails, failures, waiting }, issues] = await Promise.all([
     getNewsletterStats(),
     prisma.newsletterIssue.findMany({
-      select: { id: true, subject: true, updatedAt: true, _count: { select: { articles: true } } },
+      select: {
+        id: true,
+        subject: true,
+        status: true,
+        updatedAt: true,
+        startedAt: true,
+        _count: { select: { articles: true, deliveries: { where: { status: "SENT" } } } },
+      },
       orderBy: { updatedAt: "desc" },
       take: 50,
     }),
@@ -57,8 +66,9 @@ export default async function NewsletterPage() {
                 <Link href={`/admin/newsletter/${issue.id}`} className="block py-4 hover:bg-foreground/5">
                   <span className="block font-medium break-words">{issue.subject}</span>
                   <span className="mt-1 block text-sm text-foreground/60">
-                    Draft · {issue._count.articles} {issue._count.articles === 1 ? "story" : "stories"} · Updated{" "}
-                    {formatDateTime(issue.updatedAt)}
+                    {issue.status === "DRAFT"
+                      ? `Draft · ${issue._count.articles} ${issue._count.articles === 1 ? "story" : "stories"} · Updated ${formatDateTime(issue.updatedAt)}`
+                      : `${issue.status === "SENT" ? "Sent" : "Not finished · Sent"} to ${issue._count.deliveries.toLocaleString("en-IN")} ${issue._count.deliveries === 1 ? "reader" : "readers"}${issue.startedAt ? ` · Started ${formatDateTime(issue.startedAt)}` : ""}`}
                   </span>
                 </Link>
               </li>
@@ -102,7 +112,7 @@ export default async function NewsletterPage() {
               <li key={failure.id} className="py-3 text-sm">
                 <p>
                   <span className="font-medium break-all">{failure.subscriber?.email ?? (failure.kind === "TEST" ? "Test email" : "Deleted signup")}</span>{" "}
-                  <span className="text-foreground/60">{failure.kind === "TEST" ? "Issue test" : "Confirmation"} · {formatDateTime(failure.createdAt)}</span>
+                  <span className="text-foreground/60">{KIND_LABEL[failure.kind]} · {formatDateTime(failure.createdAt)}</span>
                 </p>
                 <p className="mt-1 break-words text-foreground/70">{failure.error}</p>
               </li>

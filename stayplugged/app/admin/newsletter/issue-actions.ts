@@ -4,9 +4,9 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
 import { prisma } from "@stayplugged/database";
+import { takeEmailSlot } from "@/lib/email-limits";
 import { getIssueEmail } from "@/lib/issues";
 import { sendLogged } from "@/lib/newsletter";
-import { takeAttempt } from "@/lib/rate-limit";
 import { getCurrentUser, requireAdmin } from "@/lib/session";
 
 const LIMITS = { subject: 150, previewText: 200, introMd: 20_000, stories: 20 };
@@ -98,10 +98,8 @@ export async function sendTest(id: string): Promise<{ ok: true; message: string 
   const email = admin && (await getIssueEmail(id, "This is a test. The unsubscribe link only works in the real issue."));
   if (!admin || !email) return fail("Reload the page and try again.");
 
-  // Together with the confirmation limit, this stays under the email provider's 100 an hour.
-  if (!(await takeAttempt([{ key: "issue-test", max: 10, windowMs: 60 * 60_000 }]))) {
-    return fail("That is 10 tests in an hour. Try again later, so signup emails are not held up.");
-  }
+  const wait = await takeEmailSlot("test");
+  if (wait) return fail(`The sending limit is reached. Try again in ${wait}.`);
   try {
     await sendLogged(null, "TEST", {
       to: admin.email,

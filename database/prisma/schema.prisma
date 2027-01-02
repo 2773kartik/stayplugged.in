@@ -32,6 +32,7 @@ enum SubscriberSource {
 enum EmailKind {
   CONFIRMATION
   TEST
+  ISSUE
 }
 
 // How much of a story goes in the email.
@@ -50,6 +51,19 @@ enum NewsletterStatus {
   DRAFT
   SCHEDULED
   SENT
+  SENDING
+}
+
+enum DeliveryStatus {
+  QUEUED
+  // Claimed by a batch. If it stays here, the batch was interrupted.
+  SENDING
+  SENT
+  FAILED
+  // The connection broke, so the reader may or may not have it.
+  UNSURE
+  // Unsubscribed after sending started.
+  SKIPPED
 }
 
 enum DiscoveryStatus {
@@ -115,6 +129,7 @@ model Subscriber {
   createdAt        DateTime           @default(now())
 
   emails           EmailLog[]
+  deliveries       NewsletterDelivery[]
 }
 
 // One row per email handed to the provider. `error` is null when the provider accepted it.
@@ -262,6 +277,10 @@ model NewsletterIssue {
   status       NewsletterStatus
 
   scheduledAt  DateTime?
+  // Fixed when sending starts, so every reader gets the same email.
+  sentHtml     String?             @db.Text
+  sentText     String?             @db.Text
+  startedAt    DateTime?
   sentAt       DateTime?
 
   createdAt    DateTime            @default(now())
@@ -272,6 +291,44 @@ model NewsletterIssue {
   createdBy    User                @relation(fields: [createdById], references: [id])
 
   articles     NewsletterArticle[]
+  deliveries   NewsletterDelivery[]
+  batches      NewsletterBatch[]
+}
+
+// One row per reader of an issue, created when sending starts.
+model NewsletterDelivery {
+  id           String          @id @default(cuid())
+  issueId      String
+  subscriberId String
+
+  status       DeliveryStatus  @default(QUEUED)
+  attempts     Int             @default(0)
+  retryAt      DateTime?
+  error        String?
+
+  updatedAt    DateTime        @updatedAt
+
+  issue        NewsletterIssue @relation(fields: [issueId], references: [id], onDelete: Cascade)
+  subscriber   Subscriber      @relation(fields: [subscriberId], references: [id], onDelete: Cascade)
+
+  @@unique([issueId, subscriberId])
+  @@index([issueId, status])
+}
+
+model NewsletterBatch {
+  id        String          @id @default(cuid())
+  issueId   String
+
+  sent      Int             @default(0)
+  retrying  Int             @default(0)
+  failed    Int             @default(0)
+  unsure    Int             @default(0)
+
+  createdAt DateTime        @default(now())
+
+  issue     NewsletterIssue @relation(fields: [issueId], references: [id], onDelete: Cascade)
+
+  @@index([issueId])
 }
 
 ////////////////////////////////////////////////////////////

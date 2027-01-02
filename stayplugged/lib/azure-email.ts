@@ -10,6 +10,16 @@ type Message = {
   headers?: Record<string, string>;
 };
 
+/** Azure answered, and did not accept the email. */
+export class EmailRefused extends Error {
+  // Written out, because Node's test runner cannot strip parameter properties.
+  status: number;
+  constructor(status: number, detail: string) {
+    super(`Azure refused the email (${status}): ${detail}`);
+    this.status = status;
+  }
+}
+
 /** Splits "endpoint=https://...;accesskey=..." as shown under Keys in the Azure portal. */
 export function parseConnectionString(value: string) {
   const endpoint = value.match(/(?:^|;)\s*endpoint=([^;]+)/i)?.[1].trim();
@@ -54,5 +64,5 @@ export async function sendWithAzure(connectionString: string, message: Message) 
   });
   if (response.status === 202) return;
   const detail = (await response.text()).slice(0, 500);
-  throw new Error(`Azure refused the email (${response.status}): ${detail}`);
+  throw new EmailRefused(response.status, detail);
 }

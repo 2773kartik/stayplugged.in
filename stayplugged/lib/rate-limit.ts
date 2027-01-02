@@ -4,7 +4,7 @@ import { createHmac } from "node:crypto";
 
 import { prisma } from "@stayplugged/database";
 
-type Limit = { key: string; max: number; windowMs: number };
+export type Limit = { key: string; max: number; windowMs: number };
 
 /** Hashed so the table holds no email or IP addresses. */
 function hashKey(key: string) {
@@ -49,4 +49,20 @@ export async function takeAttempt(limits: [Limit, ...Limit[]]) {
       await prisma.rateLimitHit.deleteMany({ where: { OR: [{ id: { in: ids } }, { key: entries[0].key }] } });
     },
   };
+}
+
+/** When `wanted` more attempts will fit under every limit. In the past or now if they already do. Counts nothing. */
+export async function roomAt(limits: Limit[], wanted: number) {
+  const now = new Date();
+  const times = await Promise.all(
+    limits.map(async ({ key, max }) => {
+      const where = { key: hashKey(key), expiresAt: { gt: now } };
+      const over = (await prisma.rateLimitHit.count({ where })) + Math.min(wanted, max) - max;
+      if (over <= 0) return now;
+      // Enough room once this many of the oldest have expired.
+      const last = await prisma.rateLimitHit.findFirst({ where, orderBy: { expiresAt: "asc" }, skip: over - 1 });
+      return last?.expiresAt ?? now;
+    }),
+  );
+  return new Date(Math.max(...times.map(Number)));
 }
