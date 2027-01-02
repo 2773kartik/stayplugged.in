@@ -2,11 +2,10 @@ import "server-only";
 
 import { type EmailKind, type Prisma, prisma } from "@stayplugged/database";
 import { type Email, emailConfigured, sendEmail } from "./email";
-import { takeAttempt } from "./rate-limit";
+import { takeEmailSlot } from "./email-limits";
 import { createToken, readToken } from "./signed-token";
 
-const MINUTE = 60_000;
-const DAY = 24 * 60 * MINUTE;
+const DAY = 24 * 60 * 60_000;
 const CONFIRM_DAYS = 7;
 const LOG_DAYS = 90;
 const PURPOSE = "newsletter-confirm";
@@ -46,16 +45,6 @@ export async function sendLogged(subscriberId: string | null, kind: EmailKind, e
     console.error("Could not record an email", error);
   }
   if (failure) throw failure;
-}
-
-/**
- * Takes one place in the limits shared by all confirmation emails, or says how long to wait. They stay under the email
- * provider's 30 a minute and 100 an hour.
- */
-export async function takeSendSlot(): Promise<{ wait: string | null }> {
-  if (!(await takeAttempt([{ key: "signup-minute", max: 25, windowMs: MINUTE }]))) return { wait: "a minute" };
-  if (!(await takeAttempt([{ key: "signup-total", max: 60, windowMs: 60 * MINUTE }]))) return { wait: "an hour" };
-  return { wait: null };
 }
 
 const waiting = { confirmationDueAt: { not: null }, status: { in: ["PENDING", "UNSUBSCRIBED"] } } satisfies Prisma.SubscriberWhereInput;
@@ -118,7 +107,7 @@ export async function sendWaitingConfirmations() {
   const result = { sent: 0, failed: 0, blocked: null as string | null };
   for (const { id } of queue) {
     if (Date.now() > stopAt) break;
-    result.blocked = (await takeSendSlot()).wait;
+    result.blocked = await takeEmailSlot("confirmation");
     if (result.blocked) break;
     try {
       await sendConfirmation(id);

@@ -5,6 +5,7 @@ import { after } from "next/server";
 
 import type { TokenFormState } from "@/components/token-form";
 import { clientIp } from "@/lib/client-ip";
+import { takeEmailSlot } from "@/lib/email-limits";
 import {
   confirmSubscription,
   countWaiting,
@@ -12,7 +13,6 @@ import {
   saveSignup,
   sendConfirmation,
   signupSiteKey,
-  takeSendSlot,
 } from "@/lib/newsletter";
 import { takeAttempt } from "@/lib/rate-limit";
 import { passedBotCheck } from "@/lib/turnstile";
@@ -48,7 +48,7 @@ export async function subscribe(input: SubscribeInput): Promise<SubscribeResult>
   // Already sent one a moment ago: same reply, no second email.
   if (!attempt) return { ok: true };
   // Over the sending limit, they are saved and an admin sends the email later. Capped so bots cannot fill the list.
-  const delayed = (await takeSendSlot()).wait !== null;
+  const delayed = (await takeEmailSlot("confirmation")) !== null;
   if (delayed && (await countWaiting()) >= MAX_WAITING) {
     await attempt.succeeded();
     return { ok: false, error: BUSY };

@@ -16,15 +16,18 @@ PostgreSQL through Prisma 7. Schema: `database/prisma/schema.prisma`. IDs are `c
 | `Article` | Content | Requires author and section; indexed on `status`, `publishedAt`, `sectionId` |
 | `ArticleRevision` | `contentMd` history with editor | A full copy per text change; title and summary are not kept. Cascades with article |
 | `NewsletterIssue` / `NewsletterArticle` | Issue and its ordered articles | `introMd`; `displayOrder` and `format` for each article; join cascades |
+| `NewsletterDelivery` | One reader of an issue being sent | Unique per issue and reader; `status`, `attempts`, `retryAt`, `error`; cascades with both |
+| `NewsletterBatch` | Results of each batch of an issue | Cascades with the issue |
 | `Source` | Discovery source | Optional `rssUrl`; `active` |
 | `DiscoveredArticle` | Candidate item | Unique `hash` for deduplication; optional link to resulting `Article` |
 | `GeneratedImage` | AI image and prompt | Belongs to an article; not linked to `Image` |
 
 Enums: `Role` (ADMIN, EDITOR), `SubscriberStatus` (PENDING, SUBSCRIBED, UNSUBSCRIBED, BOUNCED), `SubscriberSource`
 (WEBSITE, REFERRAL, SOCIALS, OTHER), `ArticleStatus` (DRAFT, REVIEW, PUBLISHED), `NewsletterStatus` (DRAFT,
-SCHEDULED, SENT), `EmailKind` (CONFIRMATION, TEST), `StoryFormat` (SUMMARY, FULL), `DiscoveryStatus` (NEW, REVIEWED, REJECTED, PUBLISHED).
+SCHEDULED, SENT, SENDING), `DeliveryStatus` (QUEUED, SENDING, SENT, FAILED, UNSURE, SKIPPED), `EmailKind`
+(CONFIRMATION, TEST, ISSUE), `StoryFormat` (SUMMARY, FULL), `DiscoveryStatus` (NEW, REVIEWED, REJECTED, PUBLISHED).
 
-Status fields have no defaults; callers must set them.
+Status fields, except in `NewsletterDelivery`, have no defaults; callers must set them.
 
 ## Client and configuration
 
@@ -46,7 +49,7 @@ To reset it, stop the command, then from `database/` run `npx prisma dev rm stay
 
 Existing: `20260721175022_init`, `20260722204855_password_hash`, `20270101120000_rate_limits`,
 `20270101130000_pending_subscribers`, `20270101140000_email_log`,
-`20270101150000_waiting_confirmations`, `20270101160000_image_uploads`, `20270102120000_issue_editor`. The second adds a required column with no default,
+`20270101150000_waiting_confirmations`, `20270101160000_image_uploads`, `20270102120000_issue_editor`, `20270102130000_send_issues`. The second adds a required column with no default,
 so it fails if `User` already contains rows.
 
 ```bash
