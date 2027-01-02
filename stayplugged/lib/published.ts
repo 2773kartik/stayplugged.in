@@ -45,15 +45,18 @@ export async function getAllStories() {
 export type StorySummary = Awaited<ReturnType<typeof getAllStories>>[number];
 
 /**
- * The featured stories, or the newest ones when none are featured. Read on every visit, so a reload shows changes.
+ * Only stories an admin featured, even if there are none. Read on every visit, so a reload shows changes.
  * Null when the database cannot be reached: the home page should still load without its stories.
  */
 export async function getHomeStories(): Promise<StorySummary[] | null> {
   await connection();
   try {
-    const query = { select: SUMMARY, orderBy: NEWEST_FIRST, take: MAX_FEATURED };
-    const featured = await prisma.article.findMany({ ...query, where: { ...PUBLISHED, featured: true } });
-    return featured.length > 0 ? featured : await prisma.article.findMany({ ...query, where: PUBLISHED });
+    return await prisma.article.findMany({
+      where: { ...PUBLISHED, featured: true },
+      select: SUMMARY,
+      orderBy: NEWEST_FIRST,
+      take: MAX_FEATURED,
+    });
   } catch (error) {
     console.error("Could not load the home page stories", error);
     return null;
