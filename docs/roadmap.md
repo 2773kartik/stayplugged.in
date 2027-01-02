@@ -18,7 +18,8 @@
   and send them in batches with progress, pause and retries ([details](newsletter.md#issues))
 - Delivery reports from Azure for every email; readers whose address bounces are taken off the list
   ([setup](newsletter.md#delivery-reports))
-- Home page with up to six stories featured by an admin, or the newest six if none are
+- Home page with up to six stories featured by an admin, and none if nothing is featured
+- Own 404 pages, including one for stories that were taken down
 - Story cards: a sideways row on the home page (stacked on phones), a grid at `/articles`, with the cover image or a colour for the section
 - Image uploads: a cropped cover and images in the text, with descriptions and credits; hidden in production until the
   [storage settings](deployment.md#environment-variables) are added in Azure
