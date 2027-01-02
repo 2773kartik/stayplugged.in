@@ -63,6 +63,7 @@ missing dependencies cannot resolve from the root, and run `node server.js` ther
 | `AZURE_EMAIL_CONNECTION_STRING` | Static Web App environment variables | Sends email; from **Keys** on the Communication Services resource |
 | `EMAIL_FROM` | Static Web App environment variables | Sender, which must exist under MailFrom addresses in Azure |
 | `EMAIL_REPLY_TO` | Static Web App environment variables | Optional address for replies |
+| `EMAIL_REPORTS_KEY` | Static Web App environment variables | Protects the address Azure posts delivery reports to; see [newsletter.md](newsletter.md#delivery-reports) |
 | `EMAIL_TRANSPORT` | Set by `npm run dev:local` only | `console` prints emails. Never set it in production |
 | `AZURE_STORAGE_CONNECTION_STRING` | Static Web App environment variables | Saves uploaded images; from **Access keys** on the storage account |
 | `IMAGES_URL` | Static Web App environment variables | Public address of the storage account: `https://images.stayplugged.in` |

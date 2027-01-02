@@ -106,7 +106,7 @@ export function SendProgress({ id, done: initiallyDone, initial }: { id: string;
     }
   }
 
-  const { total, sent, waiting, failed, unsure, skipped, batches, problems } = progress;
+  const { total, sent, waiting, failed, unsure, skipped, batches, problems, reports, undelivered } = progress;
   const handled = total - waiting;
   const status = done
     ? "Finished."
@@ -127,7 +127,7 @@ export function SendProgress({ id, done: initiallyDone, initial }: { id: string;
           waiting > 0 && `${number(waiting)} waiting, ${sendingTime(waiting)}`,
           failed > 0 && `${number(failed)} failed`,
           unsure > 0 && `${number(unsure)} unsure`,
-          skipped > 0 && `${number(skipped)} unsubscribed before their turn`,
+          skipped > 0 && `${number(skipped)} left the list before their turn`,
         ].filter(Boolean).join(" · ")}
       </p>
 
@@ -153,7 +153,7 @@ export function SendProgress({ id, done: initiallyDone, initial }: { id: string;
           <h2 className="font-medium">Problems</h2>
           <p className="mt-1 text-sm text-foreground/60">
             Unsure means the connection broke while sending, so the reader may already have the email. These are not
-            retried by themselves.
+            retried by themselves. If a delivery report arrives for one, it moves to sent.
           </p>
           <ul className="mt-3 divide-y divide-foreground/10 border-y border-foreground/10">
             {problems.map((item) => (
@@ -168,6 +168,43 @@ export function SendProgress({ id, done: initiallyDone, initial }: { id: string;
               </li>
             ))}
           </ul>
+        </div>
+      )}
+
+      {sent > 0 && (
+        <div className="mt-8">
+          <h2 className="font-medium">Delivery</h2>
+          <p className="mt-1 text-sm text-foreground/60">
+            Reports usually arrive within minutes of sending. Reload the page to see new ones. Readers who bounced are
+            taken off the list; the others stay on it.
+          </p>
+          <dl className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-5">
+            {([
+              ["Delivered", reports.delivered],
+              ["Bounced", reports.bounced],
+              ["Blocked as spam", reports.spam],
+              ["Not delivered", reports.failed],
+              ["No report yet", reports.none],
+            ] as const).map(([label, value]) => (
+              <div key={label} className="flex flex-col-reverse justify-end rounded-xl border border-foreground/10 p-4">
+                <dt className="mt-1 text-sm text-foreground/60">{label}</dt>
+                <dd className="text-2xl font-semibold tabular-nums">{number(value)}</dd>
+              </div>
+            ))}
+          </dl>
+          {undelivered.length > 0 && (
+            <ul aria-label="Not delivered" className="mt-3 divide-y divide-foreground/10 border-y border-foreground/10">
+              {undelivered.map((item) => (
+                <li key={item.id} className="py-3 text-sm">
+                  <p>
+                    <span className="font-medium break-all">{item.email}</span>{" "}
+                    <span className="text-foreground/60">{item.label}</span>
+                  </p>
+                  {item.detail && <p className="mt-1 break-words text-foreground/70">{item.detail}</p>}
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
       )}
 

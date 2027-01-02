@@ -66,6 +66,17 @@ enum DeliveryStatus {
   SKIPPED
 }
 
+// What the provider reported after accepting an email.
+enum DeliveryReport {
+  DELIVERED
+  // The address does not work. The only one that takes a reader off the list.
+  BOUNCED
+  // Not tried, because the address bounced before.
+  SUPPRESSED
+  SPAM
+  FAILED
+}
+
 enum DiscoveryStatus {
   NEW
   REVIEWED
@@ -137,6 +148,12 @@ model EmailLog {
   id           String      @id @default(cuid())
   kind         EmailKind
   error        String?
+
+  // Chosen by us before sending, so a report can always be matched.
+  messageId    String?     @unique
+  report       DeliveryReport?
+  reportDetail String?
+  reportedAt   DateTime?
 
   createdAt    DateTime    @default(now())
 
@@ -305,6 +322,12 @@ model NewsletterDelivery {
   attempts     Int             @default(0)
   retryAt      DateTime?
   error        String?
+
+  // Of the latest attempt; see EmailLog.
+  messageId    String?         @unique
+  report       DeliveryReport?
+  reportDetail String?
+  reportedAt   DateTime?
 
   updatedAt    DateTime        @updatedAt
 

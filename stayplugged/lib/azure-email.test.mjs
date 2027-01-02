@@ -7,7 +7,7 @@ import { after, before, test } from "node:test";
 import { parseConnectionString, sendWithAzure } from "./azure-email.ts";
 
 const key = Buffer.from("test-only-key").toString("base64");
-const message = { from: "a@news.test", to: "b@example.com", subject: "Hi", text: "नमस्ते", html: "<p>नमस्ते</p>" };
+const message = { from: "a@news.test", to: "b@example.com", subject: "Hi", text: "नमस्ते", html: "<p>नमस्ते</p>", messageId: "8540c0de-899f-4cce-acb5-3ec493af3800" };
 let server, connection, received, reply;
 
 before(async () => {
@@ -41,6 +41,7 @@ test("an email is sent with a signature that covers its content", async () => {
   assert.equal(headers["x-ms-content-sha256"], hash);
   assert.ok(headers.authorization.endsWith(`&Signature=${signature}`));
 
+  assert.equal(headers["operation-id"], message.messageId);
   const sent = JSON.parse(body);
   assert.deepEqual(sent.recipients, { to: [{ address: "b@example.com" }] });
   assert.deepEqual(sent.replyTo, [{ address: "c@example.com" }]);

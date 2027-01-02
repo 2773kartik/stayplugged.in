@@ -1,6 +1,9 @@
 import "server-only";
 
+import { randomUUID } from "node:crypto";
+
 import { type Prisma, prisma } from "@stayplugged/database";
+import { REPORT_LABEL } from "./delivery-reports";
 import { emailConfigured } from "./email";
 import { emailRoomAt, takeEmailSlot } from "./email-limits";
 import { emailHash, getIssueEmail, UNSUBSCRIBE_PLACEHOLDER } from "./issues";
@@ -56,8 +59,8 @@ export async function startIssue(id: string, seenHash: string) {
 }
 
 export async function getProgress(id: string) {
-  const [groups, batches, problems] = await Promise.all([
-    prisma.newsletterDelivery.groupBy({ by: ["status"], where: { issueId: id }, _count: true }),
+  const [groups, batches, problems, undelivered] = await Promise.all([
+    prisma.newsletterDelivery.groupBy({ by: ["status", "report"], where: { issueId: id }, _count: true }),
     prisma.newsletterBatch.findMany({ where: { issueId: id }, orderBy: { createdAt: "desc" }, take: 200 }),
     prisma.newsletterDelivery.findMany({
       where: { issueId: id, OR: [{ status: { in: ["FAILED", "UNSURE"] } }, { status: "QUEUED", attempts: { gt: 0 } }] },
@@ -65,10 +68,20 @@ export async function getProgress(id: string) {
       orderBy: { updatedAt: "desc" },
       take: 100,
     }),
+    prisma.newsletterDelivery.findMany({
+      where: { issueId: id, report: { not: null, notIn: ["DELIVERED"] } },
+      select: { id: true, report: true, reportDetail: true, subscriber: { select: { email: true } } },
+      orderBy: { reportedAt: "desc" },
+      take: 100,
+    }),
   ]);
-  const count = (status: (typeof groups)[number]["status"]) => groups.find((group) => group.status === status)?._count ?? 0;
+  type Group = (typeof groups)[number];
+  const sum = (matches: (group: Group) => boolean) =>
+    groups.filter(matches).reduce((total, group) => total + group._count, 0);
+  const count = (status: Group["status"]) => sum((group) => group.status === status);
+  const reported = (report: Group["report"]) => sum((group) => group.status === "SENT" && group.report === report);
   return {
-    total: groups.reduce((sum, group) => sum + group._count, 0),
+    total: sum(() => true),
     sent: count("SENT"),
     waiting: count("QUEUED") + count("SENDING"),
     failed: count("FAILED"),
@@ -76,6 +89,19 @@ export async function getProgress(id: string) {
     skipped: count("SKIPPED"),
     batches,
     problems: problems.map(({ subscriber, ...problem }) => ({ ...problem, email: subscriber.email })),
+    reports: {
+      delivered: reported("DELIVERED"),
+      bounced: reported("BOUNCED"),
+      spam: reported("SPAM"),
+      failed: reported("FAILED") + reported("SUPPRESSED"),
+      none: reported(null),
+    },
+    undelivered: undelivered.map(({ id, report, reportDetail, subscriber }) => ({
+      id,
+      email: subscriber.email,
+      label: report && REPORT_LABEL[report],
+      detail: reportDetail,
+    })),
   };
 }
 
@@ -130,9 +156,10 @@ export async function sendBatch(id: string): Promise<BatchResult> {
     const { link, headers } = unsubscribeLinks(subscriberId);
 
     // Only one batch can claim a reader, so nobody is emailed twice.
+    const messageId = randomUUID();
     const claimed = await prisma.newsletterDelivery.updateMany({
       where: { id: deliveryId, status: "QUEUED" },
-      data: { status: "SENDING", attempts: attempts + 1, retryAt: null },
+      data: { status: "SENDING", attempts: attempts + 1, retryAt: null, messageId, report: null, reportDetail: null, reportedAt: null },
     });
     if (claimed.count === 0) continue;
     const finish = (data: Prisma.NewsletterDeliveryUpdateManyMutationInput) =>
@@ -155,6 +182,7 @@ export async function sendBatch(id: string): Promise<BatchResult> {
     let failure: unknown;
     try {
       await sendLogged(subscriberId, "ISSUE", {
+        messageId,
         to: reader.email,
         subject: issue.subject,
         text: sentText.replaceAll(UNSUBSCRIBE_PLACEHOLDER, link),

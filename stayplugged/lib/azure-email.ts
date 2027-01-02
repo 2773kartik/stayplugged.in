@@ -8,6 +8,8 @@ type Message = {
   text: string;
   html: string;
   headers?: Record<string, string>;
+  /** A UUID. Delivery reports about this email carry it. */
+  messageId: string;
 };
 
 /** Azure answered, and did not accept the email. */
@@ -55,6 +57,7 @@ export async function sendWithAzure(connectionString: string, message: Message) 
     method: "POST",
     headers: {
       "Content-Type": "application/json",
+      "Operation-Id": message.messageId,
       "x-ms-date": date,
       "x-ms-content-sha256": hash,
       Authorization: `HMAC-SHA256 SignedHeaders=x-ms-date;host;x-ms-content-sha256&Signature=${signature}`,
